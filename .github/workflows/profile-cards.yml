@@ -53,11 +53,6 @@ jobs:
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node scripts/render.mjs
 
-      - name: Build the page preview
-        env:
-          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
-        run: node scripts/preview.mjs
-
       - name: Regenerate badge/typing URLs
         run: node scripts/motion.mjs
 

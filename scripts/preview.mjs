@@ -8,6 +8,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { CHROME, FLAGS, fileUrl, runChrome } from "./chrome.mjs";
+
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const ASSETS = join(ROOT, "assets");
 const BUILD = join(ROOT, ".build");
@@ -110,11 +112,11 @@ function build(theme) {
       </div>
       <div class="rule"></div>
       <h3>The short version</h3>
-      <p>I'm <b>Äá»“ng</b> â€” a full-stack engineer from Vietnam. Most of my time goes into taking apart
+      <p>I'm <b>Ã„ÂÃ¡Â»â€œng</b> Ã¢â‚¬â€ a full-stack engineer from Vietnam. Most of my time goes into taking apart
       undocumented APIs (<i>CapCut, TikTok Live, Google Sound Search, Messenger</i>) and putting them back
       together as typed clients, reverse proxies and tools other people can actually build on.</p>
-      <p>Lately that means <b>AI infrastructure</b> â€” gateways that pool accounts, route models and keep
-      coding agents untethered from a single provider â€” and a <b>native Git client for Windows</b>
+      <p>Lately that means <b>AI infrastructure</b> Ã¢â‚¬â€ gateways that pool accounts, route models and keep
+      coding agents untethered from a single provider Ã¢â‚¬â€ and a <b>native Git client for Windows</b>
       written in Rust + Tauri.</p>
       ${img("signal", theme)}
       ${img("projects", theme)}
@@ -200,27 +202,6 @@ code { font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; bac
 </body></html>`;
 }
 
-function chromeBin() {
-  const hit = [
-    process.env.CHROME_PATH,
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  ]
-    .filter(Boolean)
-    .find((path) => existsSync(path));
-  if (!hit) throw new Error("Chrome/Edge not found; set CHROME_PATH");
-  return hit;
-}
-
-const CHROME = chromeBin();
-const FLAGS = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check", "--disable-extensions"];
-const fileUrl = (p) => "file:///" + resolve(p).replace(/\\/g, "/");
-
 mkdirSync(BUILD, { recursive: true });
 mkdirSync(ASSETS, { recursive: true });
 
@@ -228,9 +209,7 @@ for (const theme of Object.keys(PALETTES)) {
   const htmlPath = join(BUILD, `preview-${theme}.html`);
   writeFileSync(htmlPath, build(theme));
 
-  const dom = execFileSync(CHROME, [...FLAGS, "--virtual-time-budget=4000", "--dump-dom", fileUrl(htmlPath)], {
-    encoding: "utf8",
-  });
+  const dom = runChrome(["--virtual-time-budget=4000", "--dump-dom", fileUrl(htmlPath)]);
   const pageH = Number(dom.match(/<title>H=(\d+)<\/title>/)?.[1] ?? 0) || 2400;
 
   const out = join(ASSETS, `preview-${theme}.png`);

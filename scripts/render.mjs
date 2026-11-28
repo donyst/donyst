@@ -15,6 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { DISPLAY, MONO, SANS, THEMES } from "./theme.mjs";
+import { CHROME, FLAGS, fileUrl, runChrome } from "./chrome.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BUILD = join(ROOT, ".build");
@@ -545,33 +546,8 @@ function focus(t) {
 }
 
 // --- chrome plumbing --------------------------------------------------------
-function chromeBin() {
-  const hit = [
-    process.env.CHROME_PATH,
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  ]
-    .filter(Boolean)
-    .find((p) => existsSync(p));
-  if (!hit) throw new Error("Chrome/Edge not found; set CHROME_PATH");
-  return hit;
-}
-
-const CHROME = chromeBin();
-const fileUrl = (p) => "file:///" + resolve(p).replace(/\\/g, "/");
-const FLAGS = ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check", "--disable-extensions"];
-
 function measure(htmlPath) {
-  const out = execFileSync(
-    CHROME,
-    [...FLAGS, "--virtual-time-budget=2500", "--dump-dom", fileUrl(htmlPath)],
-    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-  );
+  const out = runChrome(["--virtual-time-budget=2500", "--dump-dom", fileUrl(htmlPath)]);
   const title = out.match(/<title>([^<]*)<\/title>/)?.[1] ?? "unknown|H=0";
   const [verdict, height] = title.split("|H=");
   return { verdict, height: Number(height) || 0 };

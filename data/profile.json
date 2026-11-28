@@ -1,5 +1,5 @@
 {
-  "fetchedAt": "2026-11-28T00:22:13.979Z",
+  "fetchedAt": "2026-11-28T00:28:10.350Z",
   "user": {
     "name": "Phạm Minh Đồng",
     "login": "donyst",
@@ -12,18 +12,18 @@
     "following": 0
   },
   "totals": {
-    "commits": 141,
-    "authored": 2659,
-    "contributions": 165,
+    "commits": 142,
+    "authored": 2660,
+    "contributions": 167,
     "prs": 2,
     "issues": 0,
     "stars": 29,
-    "publicRepos": 14,
-    "allRepos": 91
+    "publicRepos": 15,
+    "allRepos": 92
   },
   "streaks": {
     "longest": 4,
-    "current": 0
+    "current": 1
   },
   "rank": {
     "grade": "B-",
@@ -34,12 +34,12 @@
     {
       "name": "JavaScript",
       "color": "#f1e05a",
-      "percent": 35.12
+      "percent": 35.13
     },
     {
       "name": "TypeScript",
       "color": "#3178c6",
-      "percent": 29.36
+      "percent": 29.35
     },
     {
       "name": "C#",
@@ -1660,7 +1660,7 @@
       },
       {
         "date": "2026-11-28",
-        "n": 0
+        "n": 2
       }
     ]
   ],
@@ -1727,6 +1727,15 @@
       "lang": null,
       "color": null,
       "pushedAt": "2025-12-31"
+    },
+    {
+      "name": "donyst",
+      "description": "My GitHub profile, generated: cards are rendered locally from the GitHub API",
+      "stars": 0,
+      "forks": 0,
+      "lang": "JavaScript",
+      "color": "#f1e05a",
+      "pushedAt": "2026-11-28"
     },
     {
       "name": "netvein",

@@ -9,10 +9,11 @@
 //   - any pair of sibling blocks that visibly overlap
 // The point is to catch visual defects that a screenshot alone would hide.
 
-import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { fileUrl, runChrome } from "./chrome.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const BUILD = join(ROOT, ".build");
@@ -74,21 +75,6 @@ const PROBE = `<!doctype html><html><head><meta charset="utf-8"><title>audit</ti
   }
 </script></body></html>`;
 
-function chromeBin() {
-  const p = [
-    process.env.CHROME_PATH,
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  ].filter(Boolean).find((x) => existsSync(x));
-  if (!p) throw new Error("Chrome/Edge not found; set CHROME_PATH");
-  return p;
-}
-
-const CHROME = chromeBin();
 const CARDS = ["hero", "signal", "projects", "langs", "activity", "focus", "stack"];
 
 let failed = 0;
@@ -103,15 +89,9 @@ for (const name of CARDS) {
     // Inject the audit into a copy so the rendered artifact stays untouched.
     const src = readFileSync(html, "utf8").replace("</body>", PROBE.split("<body>")[1]);
     const probePath = join(BUILD, `${name}-${theme}-audit.html`);
-    const { writeFileSync } = await import("node:fs");
     writeFileSync(probePath, src);
 
-    const dom = execFileSync(
-      CHROME,
-      ["--headless=new", "--disable-gpu", "--virtual-time-budget=3000", "--dump-dom",
-       "file:///" + resolve(probePath).replace(/\\/g, "/")],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-    );
+    const dom = runChrome(["--virtual-time-budget=3000", "--dump-dom", fileUrl(probePath)]);
     const m = dom.match(/<pre id="out">([\s\S]*?)<\/pre>/);
     if (!m || !m[1].trim()) {
       console.log(`  ? ${name}-${theme}: probe returned nothing`);
