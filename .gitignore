@@ -1,0 +1,14 @@
+# Build scratch space.
+.build/
+
+# Review artifacts. The full-page mock is generated for eyeballing before a
+# push; nothing in README.md references it, so it stays out of the repository.
+assets/preview-*.png
+
+# Node
+node_modules/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db

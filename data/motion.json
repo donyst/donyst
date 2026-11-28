@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-11-28T00:22:14.268Z",
+  "login": "donyst",
+  "typing": "https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=22&pause=1400&color=F2B01E&center=true&vCenter=true&width=820&height=46&lines=reverse-engineering+undocumented+APIs;building+AI+gateways+%26+Git+tooling;Rust+%C2%B7+Go+%C2%B7+TypeScript+%C2%B7+C%23;shipping+the+reliability+work+nobody+films",
+  "badges": {
+    "website": "https://img.shields.io/badge/donixdev.com-visit-F2B01E?style=flat-square&labelColor=12171F",
+    "location": "https://img.shields.io/badge/location-Vietnam-3FB950?style=flat-square&labelColor=12171F",
+    "focus": "https://img.shields.io/badge/focus-AI%20gateways%20%26%20RE-39D2C0?style=flat-square&labelColor=12171F",
+    "license": "https://img.shields.io/badge/license-AGPL-3.0-A78BFA?style=flat-square&labelColor=12171F"
+  },
+  "social": {
+    "github": "https://img.shields.io/badge/GitHub-donyst-181717?style=flat-square&logo=github&logoColor=white",
+    "sponsor": "https://img.shields.io/badge/sponsor-thanks-F2B01E?style=flat-square&logo=githubsponsors&logoColor=12171F"
+  },
+  "skillWall": {
+    "dark": "https://skillicons.dev/icons?i=ts,js,react,nodejs,go,rust,cs,python,docker,git,linux,redis&theme=dark&perline=12",
+    "light": "https://skillicons.dev/icons?i=ts,js,react,nodejs,go,rust,cs,python,docker,git,linux,redis&theme=light&perline=12"
+  }
+}

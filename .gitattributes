@@ -1,0 +1,7 @@
+# Normalise to LF in the repository. The workflows run on Linux runners, where
+# a CRLF checkout would corrupt the shell steps; the JS and Markdown are happier
+# with a single convention too.
+* text=auto eol=lf
+
+# Binary assets must never be line-ending converted.
+*.png binary

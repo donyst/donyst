@@ -1,0 +1,85 @@
+name: Profile cards
+
+# Refreshes the numbers behind the profile cards and re-renders them.
+#
+# Runs on a schedule and on demand. The job is intentionally shallow: it needs
+# no secrets beyond the token GitHub already provides, because the only service
+# it authenticates to is the GitHub API itself.
+#
+# Required repository settings:
+#   Settings -> Actions -> General -> Workflow permissions
+#     "Read and write permissions" (so the job can push the refreshed cards)
+
+on:
+  schedule:
+    # 06:12 UTC daily. Off the hour so it does not queue behind every other cron.
+    - cron: "12 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: profile-cards
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Chrome for the renderer
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: stable
+
+      - name: Fetch stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/fetch.mjs
+
+      - name: Cache brand icons
+        run: node scripts/icons.mjs
+
+      - name: Render cards
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node scripts/render.mjs
+
+      - name: Build the page preview
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node scripts/preview.mjs
+
+      - name: Regenerate badge/typing URLs
+        run: node scripts/motion.mjs
+
+      - name: Rebuild README from the refreshed cards
+        run: node scripts/build-readme.mjs
+
+      - name: Verify the result
+        env:
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          node scripts/contrast.mjs
+          node scripts/audit.mjs
+          node scripts/pixels.mjs
+
+      - name: Commit if anything changed
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets data README.md
+          if git diff --cached --quiet; then
+            echo "No changes."
+            exit 0
+          fi
+          git commit -m "chore: refresh profile cards"
+          git push
