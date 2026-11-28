@@ -70,6 +70,10 @@ query Profile($login: String!) {
         }
       }
     }
+    # Decisive scope probe. A token that cannot read private repositories gets
+    # 0 here even though the account has plenty, which makes the difference
+    # between "quiet account" and "narrow token" unambiguous.
+    privateRepos: repositories(privacy: PRIVATE, ownerAffiliations: OWNER) { totalCount }
   }
 }`;
 
@@ -155,14 +159,15 @@ function streaks(days) {
   return { longest, current };
 }
 
-// What can this token actually see? Answered by looking at the data itself
-// rather than by parsing token metadata, because the token can come from
-// several places.
+// What can this token actually see?
+//
+// `repositories.totalCount` cannot answer it: it reports only what the token is
+// allowed to see, so a narrow token makes the account look small rather than
+// restricted. Asking for the private-repository count is decisive instead -- the
+// account has private repos, so a zero means the token cannot read them.
 function detectScope(user) {
-  const total = user.repositories.totalCount;
-  const visible = user.repositories.nodes.length;
-  if (visible < total) return "repository-scoped";
-  if (total < 5) return "user-limited";
+  if ((user.privateRepos?.totalCount ?? 0) === 0) return "repository-scoped";
+  if (user.repositories.totalCount < 5) return "user-limited";
   return "user-full";
 }
 

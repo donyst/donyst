@@ -15,7 +15,8 @@
     "audit": "node scripts/audit.mjs",
     "pixels": "node scripts/pixels.mjs",
     "build": "node scripts/fetch.mjs && node scripts/icons.mjs && node scripts/motion.mjs && node scripts/render.mjs && node scripts/preview.mjs && node scripts/build-readme.mjs",
-    "check": "node scripts/contrast.mjs && node scripts/audit.mjs && node scripts/pixels.mjs",
-    "verify": "npm run build && npm run check"
+    "check": "node scripts/contrast.mjs && node scripts/audit.mjs && node scripts/pixels.mjs && node scripts/test-scope-guard.mjs",
+    "verify": "npm run build && npm run check",
+    "test": "node scripts/test-scope-guard.mjs"
   }
 }
