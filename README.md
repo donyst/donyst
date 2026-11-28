@@ -109,7 +109,7 @@ written in Rust + Tauri.
 <p align="center">
   <sub>This page is generated, not hand-painted. The cards are HTML rendered through headless
   Chrome at the exact width GitHub displays them, so the text stays sharp instead of being
-  downscaled. Numbers come from the GitHub API (<code>2,661</code> commits
+  downscaled. Numbers come from the GitHub API (<code>801</code> commits
   authored, <code>29</code> stars). Last build:
   2026-11-28 (owner token: private repos included).</sub>
 </p>
