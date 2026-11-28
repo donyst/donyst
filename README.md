@@ -109,7 +109,7 @@ written in Rust + Tauri.
 <p align="center">
   <sub>This page is generated, not hand-painted. The cards are HTML rendered through headless
   Chrome at the exact width GitHub displays them, so the text stays sharp instead of being
-  downscaled. Numbers come from the GitHub API (<code>2,660</code> commits
+  downscaled. Numbers come from the GitHub API (<code>799</code> commits
   authored, <code>29</code> stars) and are refreshed daily by
   <a href=".github/workflows/profile-cards.yml">GitHub Actions</a>. Last build:
   2026-11-28.</sub>
