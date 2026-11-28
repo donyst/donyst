@@ -42,8 +42,16 @@ jobs:
 
       - name: Fetch stats
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A PAT is optional but strongly preferred: the repository-scoped
+          # GITHUB_TOKEN cannot read private repos, so the language mix and the
+          # authored-commit count come out far lower. fetch.mjs detects that and
+          # keeps the cached richer figures rather than overwriting them, but
+          # only a PAT lets the daily job actually refresh those numbers.
+          GITHUB_TOKEN: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
         run: node scripts/fetch.mjs
+
+      - name: Cache fonts
+        run: node scripts/fonts.mjs
 
       - name: Cache brand icons
         run: node scripts/icons.mjs

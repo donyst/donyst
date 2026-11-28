@@ -9,6 +9,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { CHROME, FLAGS, fileUrl, runChrome } from "./chrome.mjs";
+import { SANS, fontCss } from "./theme.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const ASSETS = join(ROOT, "assets");
@@ -153,9 +154,10 @@ function build(theme) {
 </div>`;
 
   return `<!doctype html><html><head><meta charset="utf-8"><title>preview</title><style>
+${fontCss()}
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: ${PAGE_W}px; background: ${p.page}; }
-body { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: ${p.ink}; -webkit-font-smoothing: antialiased; }
+body { font-family: ${SANS}; color: ${p.ink}; -webkit-font-smoothing: antialiased; }
 .gh { padding-bottom: 48px; }
 .gh-top { display: flex; gap: 26px; padding: 34px ${GUTTER}px 22px; align-items: flex-start; }
 .gh-avatar { width: 124px; height: 124px; border-radius: 50%; overflow: hidden; flex: 0 0 auto; box-shadow: 0 0 0 1px ${p.border}; }

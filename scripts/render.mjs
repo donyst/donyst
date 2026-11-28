@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DISPLAY, MONO, SANS, THEMES } from "./theme.mjs";
+import { DISPLAY, MONO, SANS, THEMES, fontCss } from "./theme.mjs";
 import { CHROME, FLAGS, fileUrl, runChrome } from "./chrome.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -66,6 +66,7 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 
 function baseCss(t) {
   return `
+  ${fontCss()}
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: ${W}px; overflow: hidden; background: ${t.bg}; }
   body { color: ${t.ink}; font-family: ${SANS}; -webkit-font-smoothing: antialiased; }

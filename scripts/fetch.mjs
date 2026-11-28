@@ -5,6 +5,22 @@
 // Auth: GITHUB_TOKEN, or falls back to `gh auth token`.
 // The public github-readme-stats service is only asked for its rank verdict
 // (grade + percentile); every other number comes from the GitHub API.
+//
+// IMPORTANT -- what token you run this with decides what the page says.
+//
+// A CI run gets the repository-scoped GITHUB_TOKEN. That token sees the account
+// but *not* its private repositories, so the same query returns a much poorer
+// dataset: 799 authored commits instead of 2,660, and JavaScript/TypeScript/C#
+// collapsing to whatever the public repos contain. The first scheduled run
+// silently overwrote good data with exactly that.
+//
+// Two guards follow from this:
+//   1. Every fetch records `scope` in profile.json, so a degraded run is
+//      visible rather than silent.
+//   2. A run whose scope is worse than the cached snapshot refuses to replace
+//      the numbers (see `degrade()`), and the cards keep the richer data.
+//
+// To refresh the real numbers, run locally with the owner's token and push.
 
 import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,6 +41,9 @@ function token() {
     throw new Error("No GITHUB_TOKEN and `gh auth token` failed.");
   }
 }
+
+// `repository-scoped` is the CI token: it exists but cannot read private repos.
+const SCOPE_RANK = { "user-full": 3, "user-limited": 2, "repository-scoped": 1, unknown: 0 };
 
 const QUERY = `
 query Profile($login: String!) {
@@ -136,9 +155,21 @@ function streaks(days) {
   return { longest, current };
 }
 
+// What can this token actually see? Answered by looking at the data itself
+// rather than by parsing token metadata, because the token can come from
+// several places.
+function detectScope(user) {
+  const total = user.repositories.totalCount;
+  const visible = user.repositories.nodes.length;
+  if (visible < total) return "repository-scoped";
+  if (total < 5) return "user-limited";
+  return "user-full";
+}
+
 async function main() {
   const tok = token();
   const { user } = await gql(tok, QUERY, { login: LOGIN });
+  const scope = detectScope(user);
 
   // Language bytes across every owned, non-fork repo (private included:
   // this script holds the owner's token).
@@ -180,6 +211,30 @@ async function main() {
   }
   const grade = rank.grade ?? prev.rank?.grade ?? gradeFor(rank.percentile ?? prev.rank?.percentile);
 
+  // Refuse to replace a richer snapshot with a poorer one. A CI run on the
+  // repository token would otherwise rewrite the commit count, the language
+  // breakdown and the repo list with "public only" figures.
+  const degraded =
+    prev.scope &&
+    SCOPE_RANK[scope] < SCOPE_RANK[prev.scope] &&
+    (prev.totals?.authored ?? 0) > (user.contributionsCollection.totalCommitContributions ?? 0);
+
+  if (degraded) {
+    console.warn(
+      `token scope "${scope}" is narrower than the cached snapshot's "${prev.scope}" -- ` +
+        `keeping the cached numbers (${prev.totals?.authored} commits authored). ` +
+        `Re-run locally with the owner token to refresh.`,
+    );
+    // Still refresh the cheap, scope-independent parts: rank can move and the
+    // timestamp should tell the reader when the check last succeeded.
+    prev.rank = { ...prev.rank, grade, percentile: rank.percentile ?? prev.rank?.percentile };
+    prev.checkedAt = new Date().toISOString();
+    mkdirSync(dirname(OUT), { recursive: true });
+    writeFileSync(OUT, JSON.stringify(prev, null, 2) + "\n");
+    console.log(`kept data/profile.json (checked ${prev.checkedAt})`);
+    return;
+  }
+
   let authored = prev.totals?.authored ?? null;
   try {
     authored = await authoredCommits(tok);
@@ -187,8 +242,16 @@ async function main() {
     console.warn(`commit search unavailable (${err.message}); keeping cached count`);
   }
 
+  // A repository-scoped token returns a commit number for the whole account but
+  // counts only public work; do not let it lower the recorded figure.
+  if (scope !== "user-full" && prev.totals?.authored && authored && authored < prev.totals.authored) {
+    console.warn(`commit search returned ${authored} under a "${scope}" token; keeping ${prev.totals.authored}`);
+    authored = prev.totals.authored;
+  }
+
   const data = {
     fetchedAt: new Date().toISOString(),
+    scope,
     user: {
       name: user.name,
       login: user.login,

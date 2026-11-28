@@ -1,0 +1,12 @@
+These fonts are redistributed with the card renderer so the committed PNGs
+render identically on Windows, Linux and CI runners.
+
+Inter (c) Rasmus Andersson -- SIL Open Font License 1.1
+  https://github.com/rsms/inter
+  https://github.com/rsms/inter/blob/master/LICENSE.txt
+
+JetBrains Mono (c) JetBrains s.r.o. -- SIL Open Font License 1.1
+  https://github.com/JetBrains/JetBrainsMono
+  https://github.com/JetBrains/JetBrainsMono/blob/master/OFL.txt
+
+Both are used unmodified. Subsets were served by Google Fonts.

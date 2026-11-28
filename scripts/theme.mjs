@@ -1,11 +1,47 @@
-// Design tokens for the profile cards.
+// Design tokens for the profile cards, plus the bundled font stack.
 //
 // Both `render.mjs` and the contrast checker read from here, so a colour can
 // never drift between what is drawn and what is verified.
 
-export const SANS = `'Segoe UI Variable Text', 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif`;
-export const DISPLAY = `'Segoe UI Variable Display', 'Segoe UI Semibold', 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif`;
-export const MONO = `'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace`;
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const FONT_DIR = join(ROOT, "fonts");
+
+// System stacks are kept as a last resort, but the bundled faces always win:
+// they are the only way a Windows render and a Linux CI render agree.
+export const SANS = `'Inter', 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif`;
+export const DISPLAY = `'Inter', 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif`;
+export const MONO = `'JetBrains Mono', 'Cascadia Code', Consolas, 'SF Mono', Menlo, monospace`;
+
+// Build @font-face rules pointing at the cached woff2 files. Embedded as data
+// URIs so a card renders the same whether it is opened from disk or shipped
+// into an <iframe>.
+let _fontCss = null;
+export function fontCss() {
+  if (_fontCss !== null) return _fontCss;
+  const manifestPath = join(FONT_DIR, "manifest.json");
+  if (!existsSync(manifestPath)) throw new Error("no font cache -- run `node scripts/fonts.mjs` first");
+
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const rules = [];
+  for (const family of manifest.families) {
+    for (const face of family.faces) {
+      const p = join(FONT_DIR, face.file);
+      if (!existsSync(p)) throw new Error(`missing font file ${p}`);
+      const b64 = readFileSync(p).toString("base64");
+      rules.push(
+        `@font-face{font-family:'${family.name}';font-style:${face.style};` +
+          `font-weight:${face.weight};font-display:block;` +
+          `src:url(data:font/woff2;base64,${b64}) format('woff2');}`,
+      );
+    }
+  }
+  _fontCss = rules.join("\n");
+  return _fontCss;
+}
 
 export const THEMES = {
   dark: {

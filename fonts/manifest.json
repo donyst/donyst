@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-11-28T00:31:59.312Z",
+  "families": [
+    {
+      "name": "Inter",
+      "slug": "inter",
+      "faces": [
+        {
+          "file": "inter-vietnamese.woff2",
+          "subset": "vietnamese",
+          "style": "normal",
+          "weight": "100 900"
+        },
+        {
+          "file": "inter-latin-ext.woff2",
+          "subset": "latin-ext",
+          "style": "normal",
+          "weight": "100 900"
+        },
+        {
+          "file": "inter-latin.woff2",
+          "subset": "latin",
+          "style": "normal",
+          "weight": "100 900"
+        }
+      ]
+    },
+    {
+      "name": "JetBrains Mono",
+      "slug": "jetbrains-mono",
+      "faces": [
+        {
+          "file": "jetbrains-mono-vietnamese.woff2",
+          "subset": "vietnamese",
+          "style": "normal",
+          "weight": "100 800"
+        },
+        {
+          "file": "jetbrains-mono-latin-ext.woff2",
+          "subset": "latin-ext",
+          "style": "normal",
+          "weight": "100 800"
+        },
+        {
+          "file": "jetbrains-mono-latin.woff2",
+          "subset": "latin",
+          "style": "normal",
+          "weight": "100 800"
+        }
+      ]
+    }
+  ]
+}

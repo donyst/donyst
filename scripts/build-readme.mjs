@@ -110,9 +110,8 @@ ${centered("stack", "Languages, runtimes and infrastructure I use")}
   <sub>This page is generated, not hand-painted. The cards are HTML rendered through headless
   Chrome at the exact width GitHub displays them, so the text stays sharp instead of being
   downscaled. Numbers come from the GitHub API (<code>${num(DATA.totals.authored)}</code> commits
-  authored, <code>${num(DATA.totals.stars)}</code> stars) and are refreshed daily by
-  <a href=".github/workflows/profile-cards.yml">GitHub Actions</a>. Last build:
-  ${DATA.fetchedAt.slice(0, 10)}.</sub>
+  authored, <code>${num(DATA.totals.stars)}</code> stars). Last build:
+  ${DATA.fetchedAt.slice(0, 10)} (${DATA.scope === "user-full" ? "owner token: private repos included" : DATA.scope}).</sub>
 </p>
 `;
 
