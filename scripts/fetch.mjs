@@ -3,8 +3,6 @@
 // Run: node scripts/fetch.mjs
 //
 // Auth: GITHUB_TOKEN, or falls back to `gh auth token`.
-// The public github-readme-stats service is only asked for its rank verdict
-// (grade + percentile); every other number comes from the GitHub API.
 //
 // IMPORTANT -- what token you run this with decides what the page says.
 //
@@ -17,8 +15,9 @@
 // Two guards follow from this:
 //   1. Every fetch records `scope` in profile.json, so a degraded run is
 //      visible rather than silent.
-//   2. A run whose scope is worse than the cached snapshot refuses to replace
-//      the numbers (see `degrade()`), and the cards keep the richer data.
+//   2. A run whose scope is worse than the cached snapshot keeps the figures it
+//      cannot see (authored commits, languages, repository count) and only
+//      refreshes what is public: stars, followers, repos, commits, calendar.
 //
 // To refresh the real numbers, run locally with the owner's token and push.
 
@@ -26,11 +25,12 @@ import { execSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pickCommits } from "./commits.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const OUT = join(ROOT, "data", "profile.json");
-const AVATAR = join(ROOT, ".build", "avatar.png");
-const LOGIN = process.env.PROFILE_LOGIN || "donyst";
+const CONFIG = JSON.parse(readFileSync(join(ROOT, "profile.config.json"), "utf8"));
+const LOGIN = process.env.PROFILE_LOGIN || CONFIG.login;
 
 function token() {
   if (process.env.GITHUB_TOKEN) return process.env.GITHUB_TOKEN;
@@ -49,7 +49,6 @@ const QUERY = `
 query Profile($login: String!) {
   user(login: $login) {
     name login bio company location websiteUrl twitterUsername
-    avatarUrl(size: 512)
     createdAt
     followers { totalCount } following { totalCount }
     contributionsCollection {
@@ -92,39 +91,6 @@ async function gql(tok, query, variables) {
   return json.data;
 }
 
-// github-readme-stats rank verdict: grade letter + percentile.
-// Public instance; failure keeps whatever was cached in the previous run.
-async function readRank() {
-  const base = "https://github-readme-stats.vercel.app/api";
-  const common =
-    `username=${LOGIN}&show_icons=true&include_all_commits=true&count_private=true` +
-    `&hide=stars,issues,contribs,reviews,discussions_started,discussions_answered,prs_merged,prs_merged_percentage`;
-  const out = { grade: null, percentile: null, source: "github-readme-stats" };
-  try {
-    const [gradeSvg, pctSvg] = await Promise.all([
-      fetch(`${base}?${common}`).then((r) => r.text()),
-      fetch(`${base}?${common}&rank_icon=percentile`).then((r) => r.text()),
-    ]);
-    out.grade = gradeSvg.match(/data-testid="level-rank-icon"[^>]*>\s*([^<]+?)\s*</)?.[1] ?? null;
-    out.percentile = pctSvg.match(/class="rank-percentile-text"[^>]*>\s*([^<]+?)\s*</)?.[1] ?? null;
-  } catch {
-    /* keep cache */
-  }
-  return out;
-}
-
-// github-readme-stats thresholds, so a percentile alone still yields the
-// grade it would have printed.
-const RANK_THRESHOLDS = [1, 12.5, 25, 37.5, 50, 62.5, 75, 87.5, 100];
-const RANK_LEVELS = ["S", "A+", "A", "A-", "B+", "B", "B-", "C+", "C"];
-function gradeFor(percentile) {
-  if (!percentile) return null;
-  const p = Number.parseFloat(percentile);
-  if (Number.isNaN(p)) return null;
-  const i = RANK_THRESHOLDS.findIndex((t) => p <= t);
-  return i < 0 ? "C" : RANK_LEVELS[i];
-}
-
 // Every commit authored by the account, across repos and years. The search
 // endpoint needs the owner's token to cover private repositories too.
 async function authoredCommits(tok) {
@@ -143,6 +109,25 @@ async function authoredCommits(tok) {
   return json.total_count;
 }
 
+// The newest public commits for the "Recent commits" card.
+//
+// The owner's token can see private repositories, so privacy is enforced twice:
+// in the query, and again on every result before anything is written down.
+async function recentCommits(tok) {
+  const res = await fetch(
+    `https://api.github.com/search/commits?q=${encodeURIComponent(`author:${LOGIN} is:public`)}` +
+      `&sort=author-date&order=desc&per_page=100`,
+    {
+      headers: {
+        authorization: `bearer ${tok}`,
+        accept: "application/vnd.github+json",
+        "user-agent": "profile-readme-card-builder",
+      },
+    },
+  );
+  if (!res.ok) throw new Error(`recent commit search ${res.status}`);
+  return pickCommits((await res.json()).items, CONFIG.commits);
+}
 
 function streaks(days) {
   let longest = 0;
@@ -151,8 +136,10 @@ function streaks(days) {
     run = d.contributionCount > 0 ? run + 1 : 0;
     if (run > longest) longest = run;
   }
+  // An empty last day is today still in progress, not a broken streak.
   let current = 0;
-  for (let i = days.length - 1; i >= 0; i--) {
+  const last = days.at(-1)?.contributionCount > 0 ? days.length - 1 : days.length - 2;
+  for (let i = last; i >= 0; i--) {
     if (days[i].contributionCount > 0) current++;
     else break;
   }
@@ -207,14 +194,19 @@ async function main() {
       pushedAt: r.pushedAt.slice(0, 10),
     }));
 
-  const rank = await readRank();
   let prev = {};
   try {
     prev = JSON.parse(readFileSync(OUT, "utf8"));
   } catch {
     /* first run */
   }
-  const grade = rank.grade ?? prev.rank?.grade ?? gradeFor(rank.percentile ?? prev.rank?.percentile);
+
+  let recent = prev.recent ?? [];
+  try {
+    recent = await recentCommits(tok);
+  } catch (err) {
+    console.warn(`recent commits unavailable (${err.message}); keeping the cached list`);
+  }
 
   // Refuse to replace a richer snapshot with a poorer one. A CI run on the
   // repository token would otherwise rewrite the commit count, the language
@@ -227,12 +219,22 @@ async function main() {
   if (degraded) {
     console.warn(
       `token scope "${scope}" is narrower than the cached snapshot's "${prev.scope}" -- ` +
-        `keeping the cached numbers (${prev.totals?.authored} commits authored). ` +
-        `Re-run locally with the owner token to refresh.`,
+        `keeping the private-inclusive numbers (${prev.totals?.authored} commits authored). ` +
+        `Re-run locally with the owner token to refresh them.`,
     );
-    // Still refresh the cheap, scope-independent parts: rank can move and the
-    // timestamp should tell the reader when the check last succeeded.
-    prev.rank = { ...prev.rank, grade, percentile: rank.percentile ?? prev.rank?.percentile };
+    // The calendar may count private work the narrow token cannot see, so a day
+    // already on record is never lowered.
+    const known = new Map((prev.weeks ?? []).flat().map((d) => [d.date, d.n]));
+    for (const d of days) d.contributionCount = Math.max(d.contributionCount, known.get(d.date) ?? 0);
+    prev.weeks = weeks.map((w) => w.contributionDays.map((d) => ({ date: d.date, n: d.contributionCount })));
+    prev.streaks = streaks(days);
+    prev.totals.contributions = days.reduce((s, d) => s + d.contributionCount, 0);
+    prev.totals.stars = repos.reduce((s, r) => s + r.stars, 0);
+    prev.totals.publicRepos = repos.length;
+    prev.user.followers = user.followers.totalCount;
+    prev.repos = repos;
+    prev.recent = recent;
+    delete prev.rank;
     prev.checkedAt = new Date().toISOString();
     mkdirSync(dirname(OUT), { recursive: true });
     writeFileSync(OUT, JSON.stringify(prev, null, 2) + "\n");
@@ -279,32 +281,19 @@ async function main() {
       allRepos: user.repositories.totalCount,
     },
     streaks: streaks(days),
-    rank: {
-      grade,
-      percentile: rank.percentile ?? prev.rank?.percentile ?? null,
-      source: rank.source,
-    },
     languages,
-    weeks: weeks.map((w) => w.days ?? w.contributionDays.map((d) => ({ date: d.date, n: d.contributionCount }))),
+    weeks: weeks.map((w) => w.contributionDays.map((d) => ({ date: d.date, n: d.contributionCount }))),
     repos,
+    recent,
   };
 
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, JSON.stringify(data, null, 2) + "\n");
 
-  // Avatar goes into the card as a data URI, so it is cached on disk.
-  try {
-    mkdirSync(dirname(AVATAR), { recursive: true });
-    const png = await fetch(user.avatarUrl, { headers: { "user-agent": "profile-readme-card-builder" } });
-    writeFileSync(AVATAR, Buffer.from(await png.arrayBuffer()));
-  } catch {
-    console.warn("avatar download failed; build will use initials");
-  }
-
   console.log(`wrote ${OUT}`);
   console.log(
     `  commits ${data.totals.commits} · stars ${data.totals.stars} · followers ${data.user.followers}` +
-      ` · contribs ${data.totals.contributions} · rank ${data.rank.grade} (${data.rank.percentile})`,
+      ` · contribs ${data.totals.contributions}`,
   );
   console.log("  langs " + languages.slice(0, 5).map((l) => `${l.name} ${l.percent}%`).join(" · "));
 }

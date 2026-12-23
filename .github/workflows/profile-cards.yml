@@ -2,7 +2,8 @@ name: Profile cards
 
 # Refreshes the numbers behind the profile cards and re-renders them.
 #
-# Runs on a schedule and on demand. The job is intentionally shallow: it needs
+# Runs on a schedule, on demand, and when the config or the generator changes on
+# main. The job is intentionally shallow: it needs
 # no secrets beyond the token GitHub already provides, because the only service
 # it authenticates to is the GitHub API itself.
 #
@@ -15,6 +16,14 @@ on:
     # 06:12 UTC daily. Off the hour so it does not queue behind every other cron.
     - cron: "12 6 * * *"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "profile.config.json"
+      - "scripts/**"
+      - "data/avatar.json"
+      - "package*.json"
+      - ".github/workflows/profile-cards.yml"
 
 permissions:
   contents: write
@@ -33,47 +42,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
-      - name: Install Chrome for the renderer
-        id: setup-chrome
-        uses: browser-actions/setup-chrome@v1
-        with:
-          chrome-version: stable
+      - name: Install the renderer
+        run: npm ci --omit=dev
 
       - name: Fetch stats
         env:
           # A PAT is optional but strongly preferred: the repository-scoped
           # GITHUB_TOKEN cannot read private repos, so the language mix and the
           # authored-commit count come out far lower. fetch.mjs detects that and
-          # keeps the cached richer figures rather than overwriting them, but
-          # only a PAT lets the daily job actually refresh those numbers.
+          # keeps the cached richer figures rather than overwriting them. Stars,
+          # followers, commits and the calendar refresh either way.
           GITHUB_TOKEN: ${{ secrets.PROFILE_TOKEN || secrets.GITHUB_TOKEN }}
         run: node scripts/fetch.mjs
 
-      - name: Cache fonts
-        run: node scripts/fonts.mjs
-
-      - name: Cache brand icons
-        run: node scripts/icons.mjs
-
-      - name: Render cards
-        env:
-          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
-        run: node scripts/render.mjs
-
-      - name: Regenerate badge/typing URLs
-        run: node scripts/motion.mjs
-
-      - name: Rebuild README from the refreshed cards
-        run: node scripts/build-readme.mjs
+      - name: Render cards and README
+        run: npm run render
 
       - name: Verify the result
-        env:
-          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
-        run: |
-          node scripts/contrast.mjs
-          node scripts/audit.mjs
-          node scripts/pixels.mjs
+        run: npm test
 
       - name: Commit if anything changed
         run: |

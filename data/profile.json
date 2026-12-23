@@ -18,18 +18,13 @@
     "contributions": 169,
     "prs": 2,
     "issues": 0,
-    "stars": 29,
+    "stars": 28,
     "publicRepos": 15,
     "allRepos": 92
   },
   "streaks": {
     "longest": 4,
     "current": 1
-  },
-  "rank": {
-    "grade": "B-",
-    "percentile": "68.9%",
-    "source": "github-readme-stats"
   },
   "languages": [
     {
@@ -1669,7 +1664,7 @@
     {
       "name": "kiro-cli-pool-proxy",
       "description": "KiroPool — reverse proxy that pools multiple Kiro accounts behind one endpoint for kiro-cli, Claude Code, opencode & Codex. Single Go binary, embedded admin UI, auto region detection.",
-      "stars": 11,
+      "stars": 9,
       "forks": 3,
       "lang": "Go",
       "color": "#00ADD8",
@@ -1679,7 +1674,7 @@
       "name": "Mirai-Bot-V3",
       "description": "A simple Facebook Messenger Bot",
       "stars": 7,
-      "forks": 86,
+      "forks": 87,
       "lang": "JavaScript",
       "color": "#f1e05a",
       "pushedAt": "2025-03-31"
@@ -1705,7 +1700,7 @@
     {
       "name": "reverse-vault",
       "description": "⚡ Curated reverse engineering notes, custom bytecode VM deobfuscation, anti-bot challenge solvers, and security research.",
-      "stars": 1,
+      "stars": 2,
       "forks": 1,
       "lang": "JavaScript",
       "color": "#f1e05a",
@@ -1736,7 +1731,7 @@
       "forks": 0,
       "lang": "JavaScript",
       "color": "#f1e05a",
-      "pushedAt": "2026-11-28"
+      "pushedAt": "2026-12-23"
     },
     {
       "name": "netvein",
@@ -1802,5 +1797,43 @@
       "pushedAt": "2024-11-08"
     }
   ],
-  "checkedAt": "2026-12-22T13:59:10.925Z"
+  "checkedAt": "2026-12-22T13:59:10.925Z",
+  "recent": [
+    {
+      "sha": "13c4227",
+      "repo": "reverse-vault",
+      "date": "2026-10-18T03:01:09.000+07:00",
+      "message": "feat(j2download): zero-browser pure HTTP mode with auto-generated session cookies"
+    },
+    {
+      "sha": "f02cb45",
+      "repo": "reverse-vault",
+      "date": "2026-10-18T02:55:22.000+07:00",
+      "message": "fix(j2download): complete auto cookie merge and bootstrap rotation in Go client"
+    },
+    {
+      "sha": "26a0829",
+      "repo": "reverse-vault",
+      "date": "2026-10-18T02:51:36.000+07:00",
+      "message": "fix(j2download): enable pure HTTP zero-browser execution for Go and Node with UA binding"
+    },
+    {
+      "sha": "78aec6f",
+      "repo": "netvein",
+      "date": "2026-10-06T17:55:38.000+07:00",
+      "message": "feat(skill): add netvein skill for autonomous agent workflows"
+    },
+    {
+      "sha": "5c2ee57",
+      "repo": "netvein",
+      "date": "2026-10-06T17:49:36.000+07:00",
+      "message": "design: complete redesign of landing page with Command Code aesthetic"
+    },
+    {
+      "sha": "11eeba1",
+      "repo": "netvein",
+      "date": "2026-10-06T17:34:02.000+07:00",
+      "message": "docs(license): update MIT license copyright to dongp06"
+    }
+  ]
 }

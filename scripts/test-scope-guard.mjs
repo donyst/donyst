@@ -36,7 +36,6 @@ const narrowed = {
       location: before.user.location,
       websiteUrl: before.user.website,
       twitterUsername: null,
-      avatarUrl: "https://example.invalid/a.png",
       createdAt: `${before.user.joined}T00:00:00Z`,
       followers: { totalCount: before.user.followers },
       following: { totalCount: before.user.following },
@@ -46,9 +45,10 @@ const narrowed = {
         totalIssueContributions: 0,
         contributionCalendar: {
           totalContributions: before.totals.contributions,
-          weeks: before.weeks.map((days) =>
-            days.map((d, i) => ({ date: d.date, contributionCount: d.n, weekday: i % 7 })),
-          ),
+          // A narrow token also sees fewer contributions per day.
+          weeks: before.weeks.map((days) => ({
+            contributionDays: days.map((d, i) => ({ date: d.date, contributionCount: 0, weekday: i % 7 })),
+          })),
         },
       },
       privateRepos: { totalCount: 0 }, // <- the tell
@@ -57,7 +57,7 @@ const narrowed = {
         nodes: before.repos.map((r) => ({
           name: r.name,
           description: r.description,
-          stargazerCount: r.stars,
+          stargazerCount: r.stars + 1,
           forkCount: r.forks,
           isPrivate: false,
           isArchived: false,
@@ -79,10 +79,7 @@ writeFileSync(
   if (String(url).includes("api.github.com/graphql")) {
     return new Response(${JSON.stringify(JSON.stringify(narrowed))}, { status: 200 });
   }
-  if (String(url).includes("github-readme-stats")) {
-    return new Response("<svg></svg>", { status: 200 });
-  }
-  return new Response("", { status: 200 });
+  return new Response("{}", { status: 503 });
 };
 await import(${JSON.stringify(fetchUrl)});
 `,
@@ -107,6 +104,9 @@ const checks = [
   ["authored commits not lowered", after.totals.authored === before.totals.authored],
   ["language mix preserved", JSON.stringify(after.languages) === JSON.stringify(before.languages)],
   ["repo count preserved", after.totals.allRepos === before.totals.allRepos],
+  ["calendar days never lowered", JSON.stringify(after.weeks) === JSON.stringify(before.weeks)],
+  ["cached commit list kept when search is down", JSON.stringify(after.recent) === JSON.stringify(before.recent)],
+  ["public stars still refreshed", after.totals.stars === before.totals.stars + before.repos.length],
   ["snapshot marked as re-checked", Boolean(after.checkedAt)],
 ];
 

@@ -1,0 +1,87 @@
+{
+  "login": "donyst",
+  "palette": "amber",
+  "title": "DONG",
+  "name": "Phạm Minh Đồng",
+  "role": "Full-stack Engineer & API Reverse Engineer",
+  "location": "Vietnam",
+  "website": "https://donixdev.com",
+  "timeZone": "Asia/Ho_Chi_Minh",
+  "avatarCrop": { "left": 150, "top": 70, "size": 160 },
+  "commits": { "count": 6, "maxPerRepo": 3, "excludeRepos": ["donyst"] },
+  "stack": ["Rust", "Go", "TypeScript", "C#", "Node.js", "React", "Python", "Docker", "Redis", "Linux"],
+  "projects": [
+    {
+      "name": "kiro-cli-pool-proxy",
+      "repo": "kiro-cli-pool-proxy",
+      "badge": "AI GATEWAY",
+      "icon": "pool",
+      "description": "Reverse proxy that pools multiple Kiro accounts behind one endpoint for kiro-cli, Claude Code, opencode and Codex.",
+      "stack": "Go, embedded admin UI",
+      "actions": [
+        { "label": "GitHub", "url": "https://github.com/donyst/kiro-cli-pool-proxy" }
+      ]
+    },
+    {
+      "name": "netvein",
+      "repo": "netvein",
+      "badge": "MCP SERVER",
+      "icon": "vein",
+      "description": "Local-first Chrome CDP reverse engineering and wire-level traffic capture for coding agents.",
+      "stack": "TypeScript, Chrome CDP, MCP",
+      "actions": [
+        { "label": "GitHub", "url": "https://github.com/donyst/netvein" },
+        { "label": "Website", "url": "https://dongp06.github.io/netvein" }
+      ]
+    },
+    {
+      "name": "reverse-vault",
+      "repo": "reverse-vault",
+      "badge": "RESEARCH",
+      "icon": "vault",
+      "description": "Reverse-engineering notes: bytecode VM deobfuscation, challenge solvers and protocol captures.",
+      "stack": "JavaScript, Go",
+      "actions": [
+        { "label": "GitHub", "url": "https://github.com/donyst/reverse-vault" }
+      ]
+    },
+    {
+      "name": "Mirai-Bot-V3",
+      "repo": "Mirai-Bot-V3",
+      "badge": "CHATBOT",
+      "icon": "chat",
+      "description": "A Facebook Messenger bot that stayed simple, and my most forked project so far.",
+      "stack": "JavaScript, Node.js",
+      "actions": [
+        { "label": "GitHub", "url": "https://github.com/donyst/Mirai-Bot-V3" }
+      ]
+    },
+    {
+      "name": "vtvgo-live",
+      "repo": "vtvgo-live",
+      "badge": "STREAMING",
+      "icon": "tv",
+      "description": "Live re-streaming for VTVgo: a Node client for its private API with an HLS proxy in front.",
+      "stack": "TypeScript, Node.js, HLS",
+      "actions": [
+        { "label": "GitHub", "url": "https://github.com/donyst/vtvgo-live" }
+      ]
+    },
+    {
+      "name": "Git client",
+      "repo": null,
+      "badge": "DESKTOP APP",
+      "icon": "branch",
+      "description": "A native Git client for Windows, built on the messy parts of Git that wrappers tend to skip.",
+      "stack": "Rust, Tauri",
+      "status": "In development",
+      "actions": [
+        { "label": "Private repo", "url": null }
+      ]
+    }
+  ],
+  "links": [
+    { "name": "donixdev.com", "icon": "globe", "url": "https://donixdev.com" },
+    { "name": "GitHub", "icon": "github", "url": "https://github.com/donyst" }
+  ]
+}

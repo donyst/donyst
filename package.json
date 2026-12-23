@@ -1,22 +1,22 @@
 {
   "name": "profile-readme",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Generated GitHub profile README for @donyst",
   "type": "module",
+  "engines": { "node": ">=22" },
   "scripts": {
     "fetch": "node scripts/fetch.mjs",
-    "icons": "node scripts/icons.mjs",
-    "motion": "node scripts/motion.mjs",
+    "avatar": "node scripts/avatar.mjs",
     "render": "node scripts/render.mjs",
-    "preview": "node scripts/preview.mjs",
-    "readme": "node scripts/build-readme.mjs",
-    "contrast": "node scripts/contrast.mjs",
-    "audit": "node scripts/audit.mjs",
-    "pixels": "node scripts/pixels.mjs",
-    "build": "node scripts/fetch.mjs && node scripts/icons.mjs && node scripts/motion.mjs && node scripts/render.mjs && node scripts/preview.mjs && node scripts/build-readme.mjs",
-    "check": "node scripts/contrast.mjs && node scripts/audit.mjs && node scripts/pixels.mjs && node scripts/test-scope-guard.mjs",
-    "verify": "npm run build && npm run check",
-    "test": "node scripts/test-scope-guard.mjs"
+    "test": "node --test scripts/*.test.mjs && node scripts/test-scope-guard.mjs",
+    "build": "npm run fetch && npm run render && npm test"
+  },
+  "dependencies": {
+    "simple-icons": "16.41.0",
+    "subset-font": "2.10.0"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6"
   }
 }
