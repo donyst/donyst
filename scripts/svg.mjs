@@ -5,8 +5,9 @@
 // JetBrains Mono glyphs it uses. `swap` matters: without it a browser that paints
 // before the font is decoded can leave the text blank.
 //
-// Motion only ever recolours or dims marks that are already visible: a frozen
-// frame, or reduced motion, still shows the complete card.
+// Every card runs the same 12 second loop: its parts build up one after another,
+// hold, clear together, and build again. The markup itself is the finished card,
+// so reduced motion simply shows that.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -40,8 +41,11 @@ export function wrap(value, width, size, maxLines) {
 export const box = (x, y, w, h, fill, r = 0, extra = "") =>
   `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}"${r ? ` rx="${r}"` : ""}${fill ? ` fill="${fill}"` : ""}${extra}/>`;
 // Many same-coloured squares as one path: far smaller than one <rect> each.
-export function cells(points, size, fill) {
-  const d = points.map(([x, y]) => `M${r2(x)} ${r2(y)}h${size}v${size}h-${size}z`).join("");
+export function cells(points, size, fill, r = 0) {
+  const s = r2(size - 2 * r);
+  const turn = (dx, dy) => (r ? `a${r} ${r} 0 0 1 ${dx} ${dy}` : "");
+  const shape = `h${s}${turn(r, r)}v${s}${turn(-r, r)}h-${s}${turn(-r, -r)}v-${s}z`;
+  const d = points.map(([x, y]) => `M${r2(x + r)} ${r2(y)}${shape}`).join("");
   return `<path${fill ? ` fill="${fill}"` : ""} d="${d}"/>`;
 }
 export function pixels(rows, x, y, pitch, fill, gap = 1) {
@@ -49,7 +53,9 @@ export function pixels(rows, x, y, pitch, fill, gap = 1) {
   rows.forEach((row, r) => [...row].forEach((c, i) => c === "1" && pts.push([x + i * pitch, y + r * pitch])));
   return cells(pts, r2(pitch - gap), fill);
 }
-export const wave = (body, delay, cls = "dim") => `<g class="${cls}" style="animation-delay:${r2(delay)}s">${body}</g>`;
+// kind: pop (scale in), rise (fade up), flip (turn over), drop (fall into place),
+// draw (grow downwards), flash (one brief highlight).
+export const anim = (kind, delay, body) => `<g class="${kind}" style="--d:${+delay.toFixed(3)}s">${body}</g>`;
 
 const brand = new Map(Object.values(simpleIcons).filter((i) => i?.path).map((i) => [i.title.toLowerCase(), i.path]));
 export function logo(name, x, y, size, color) {
@@ -92,13 +98,25 @@ async function fontCss(chars) {
   return css;
 }
 
-const css = (t) => `text{font:600 16px JBM,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;white-space:pre}
-@media (prefers-reduced-motion:no-preference){
-.dim{animation:dim 7s ease-in-out infinite}.glow{animation:glow 7s ease-in-out infinite}.ring{animation:ring 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
-}
-@keyframes dim{0%,12%,100%{opacity:1}6%{opacity:.5}}
-@keyframes glow{0%,14%,100%{fill:var(--c)}7%{fill:${t.shine}}}
-@keyframes ring{0%{opacity:.9;transform:scale(.6)}80%,100%{opacity:0;transform:scale(1.7)}}`;
+const LOOP = 12; // seconds
+const KINDS = {
+  // Starting state, share of the loop spent arriving, and an optional overshoot.
+  pop: { from: "transform:scale(.12)", arrive: 2.6, via: "1.5%{opacity:1;transform:scale(1.08)}" },
+  rise: { from: "transform:translateY(5px)", arrive: 3 },
+  flip: { from: "transform:perspective(320px) rotateY(-89deg)", arrive: 4 },
+  drop: { from: "transform:translateY(-17px)", arrive: 1.8 },
+  draw: { from: "transform:scaleY(0)", arrive: 4 },
+};
+const css =
+  "text{font:600 16px JBM,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;white-space:pre}.flash{opacity:0}" +
+  `@media (prefers-reduced-motion:no-preference){${[...Object.keys(KINDS), "flash"].map((k) => `.${k}`).join()}` +
+  `{transform-box:fill-box;transform-origin:center;animation:${LOOP}s ease-out calc(var(--d) - var(--phase)) infinite both}` +
+  `${[...Object.keys(KINDS), "flash"].map((k) => `.${k}{animation-name:${k}}`).join("")}.draw{transform-origin:top}` +
+  `.glint{animation:glint ${LOOP}s ease-in-out infinite}}` +
+  Object.entries(KINDS).map(([k, { from, arrive, via = "" }]) =>
+    `@keyframes ${k}{0%,84%,100%{opacity:0;${from}}${via}${arrive}%,81%{opacity:1;transform:none}}`).join("") +
+  "@keyframes flash{0%,7%,100%{opacity:0}1.5%,3%{opacity:1}}" +
+  "@keyframes glint{0%,14%,48%,81%,100%{transform:none}30%,31%,64%,65%{transform:translateX(var(--run))}}";
 
 // One card. `text` records its glyphs and refuses to draw outside the canvas,
 // so an over-long label fails the build instead of shipping clipped.
@@ -114,10 +132,12 @@ export function canvas(t, w = W) {
       if (left < 0 || left + tw > w) throw new Error(`"${value}" does not fit its card (${r2(left)}..${r2(left + tw)} of ${w})`);
       return `<text x="${r2(x)}" y="${r2(y)}" fill="${fill}"${anchor === "start" ? "" : ` text-anchor="${anchor}"`} style="font-size:${size}px">${esc(value)}</text>`;
     },
-    async finish({ h, alt, body, frame }) {
+    // Cards below the header start inside the hold: browsers may freeze
+    // offscreen images on their first frame, which would otherwise be empty.
+    async finish({ h, alt, body, frame, phase = 2.4 }) {
       frame ??= box(1, 1, w - 2, h - 2, t.bg, 16, ` stroke="${t.border}" stroke-width="1.5"`);
-      return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img">\n<title>${esc(alt)}</title>\n` +
-        `<style>${await fontCss(chars)}${css(t)}</style>\n${frame}\n${body}\n</svg>\n`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" style="--phase:${phase}s">\n<title>${esc(alt)}</title>\n` +
+        `<style>${await fontCss(chars)}${css}</style>\n${frame}\n${body}\n</svg>\n`;
     },
   };
 }

@@ -35,8 +35,9 @@ npm run avatar     # GitHub avatar -> data/avatar.json, after changing the photo
 - **Cards are SVG with their own fonts.** GitHub shows README images without
   loading anything external, so each file embeds the JetBrains Mono glyphs it
   uses. No third-party card service is involved.
-- **Motion never hides content.** Animations only recolour or dim what is
-  already drawn, and stop under `prefers-reduced-motion`.
+- **One 12 second loop.** Each card builds up piece by piece, holds, clears and
+  starts again; the timings are in `scripts/svg.mjs`. Viewers who ask for reduced
+  motion get the finished card, standing still.
 - **Only public commits are listed.** Private ones are excluded in the search
   query and again when the results are read.
 - **A narrow token cannot degrade the numbers.** The default Actions token does

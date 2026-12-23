@@ -6,7 +6,7 @@
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/cards/stack-dark.svg"><img align="top" width="100%" src="assets/cards/stack-light.svg" alt="Tech stack — Rust, Go, TypeScript, C#, Node.js, React, Python, Docker, Redis, Linux"></picture></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/cards/numbers-dark.svg"><img align="top" width="100%" src="assets/cards/numbers-light.svg" alt="Commits 2,662 (all time), Repos 92 (15 public), Stars 28 (public repos), Followers 33 (on GitHub). Languages by code size — JavaScript 35%, TypeScript 29%, C# 13%, Go 13%, Assembly 3%, Other 7%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/cards/numbers-dark.svg"><img align="top" width="100%" src="assets/cards/numbers-light.svg" alt="Commits 2,662, Repos 92, Stars 28, Followers 33, PRs 2. Languages by code size — JavaScript 35%, TypeScript 29%, C# 13%, Go 13%, Assembly 3%, Other 7%"></picture></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/cards/streak-dark.svg"><img align="top" width="100%" src="assets/cards/streak-light.svg" alt="Contributions 180 (Dec 2025 – Dec 2026). Current streak 0d (No active streak). Longest streak 6d (13 Oct – 18 Oct 2026)"></picture></p>
 
