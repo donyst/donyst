@@ -53,9 +53,40 @@ export function pixels(rows, x, y, pitch, fill, gap = 1) {
   rows.forEach((row, r) => [...row].forEach((c, i) => c === "1" && pts.push([x + i * pitch, y + r * pitch])));
   return cells(pts, r2(pitch - gap), fill);
 }
-// kind: pop (scale in), rise (fade up), flip (turn over), drop (fall into place),
-// draw (grow downwards), flash (one brief highlight).
-export const anim = (kind, delay, body) => `<g class="${kind}" style="--d:${+delay.toFixed(3)}s">${body}</g>`;
+// --- motion building blocks ---------------------------------------------------
+// Entrances (see KINDS below). `vars` feeds the kinds that need a direction:
+// fly takes x, y and turn; slide takes x; roll takes y.
+const varCss = (vars) => Object.entries(vars).map(([k, v]) => `;--${k}:${typeof v === "number" ? r2(v) + "px" : v}`).join("");
+export const anim = (kind, delay, body, vars = {}) => `<g class="${kind}" style="--d:${+delay.toFixed(3)}s${varCss(vars)}">${body}</g>`;
+// Fixed pseudo-random numbers in 0..1, so the same data always gives the same file.
+export const noise = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+
+// A spark that runs once around a card's outline.
+export const comet = (x, y, w, h, r, color, delay = 0) =>
+  `<rect class="comet" style="--d:${delay}s" x="${r2(x)}" y="${r2(y)}" width="${r2(w)}" height="${r2(h)}" rx="${r}" pathLength="100" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="12 88"/>`;
+
+// Types a line out behind a caret. The text is really there all along: a cover
+// in the card colour slides off it, one character at a time.
+export function typed(c, delay, x, y, value, size, fill, caret = true) {
+  const n = [...String(value)].length, w = textWidth(value, size), top = y - size, h = size * 1.35;
+  const steps = `animation-timing-function:steps(${n})`;
+  return c.text(x, y, value, size, fill) +
+    `<rect class="cover" style="--d:${+delay.toFixed(3)}s;${steps}" x="${r2(x - 1)}" y="${r2(top)}" width="${r2(w + 3)}" height="${r2(h)}" fill="${c.t.bg}"/>` +
+    (caret ? `<rect class="caret" style="--d:${+delay.toFixed(3)}s;--x:${r2(w + 2)}px;${steps}" x="${r2(x)}" y="${r2(top + size * 0.12)}" width="${r2(size * 0.5)}" height="${r2(size * 1.05)}" fill="${c.t.accent}"/>` : "");
+}
+
+// A number whose digits spin into place like an odometer.
+export function rolling(c, delay, x, y, value, size, fill, anchor = "start") {
+  const adv = size * ADVANCE, lh = size * 1.3, tw = textWidth(value, size);
+  const left = anchor === "end" ? x - tw : anchor === "middle" ? x - tw / 2 : x;
+  return [...String(value)].map((ch, i) => {
+    const cx = left + i * adv;
+    if (!/\d/.test(ch)) return c.text(cx, y, ch, size, fill);
+    const turns = +ch || 10;
+    const strip = Array.from({ length: turns + 1 }, (_, k) => c.text(0, size - k * lh, (+ch - k + 10) % 10, size, fill)).join("");
+    return `<svg x="${r2(cx)}" y="${r2(y - size)}" width="${r2(adv)}" height="${r2(lh)}">${anim("roll", delay + i * 0.09, strip, { y: turns * lh })}</svg>`;
+  }).join("");
+}
 
 const brand = new Map(Object.values(simpleIcons).filter((i) => i?.path).map((i) => [i.title.toLowerCase(), i.path]));
 export function logo(name, x, y, size, color) {
@@ -100,23 +131,43 @@ async function fontCss(chars) {
 
 const LOOP = 12; // seconds
 const KINDS = {
-  // Starting state, share of the loop spent arriving, and an optional overshoot.
-  pop: { from: "transform:scale(.12)", arrive: 2.6, via: "1.5%{opacity:1;transform:scale(1.08)}" },
-  rise: { from: "transform:translateY(5px)", arrive: 3 },
-  flip: { from: "transform:perspective(320px) rotateY(-89deg)", arrive: 4 },
-  drop: { from: "transform:translateY(-17px)", arrive: 1.8 },
-  draw: { from: "transform:scaleY(0)", arrive: 4 },
+  // Starting state, share of the loop spent arriving, and steps on the way.
+  pop: { from: "opacity:0;transform:scale(.12)", arrive: 2.6, via: "1.5%{opacity:1;transform:scale(1.12)}" },
+  rise: { from: "opacity:0;transform:translateY(6px)", arrive: 3 },
+  slide: { from: "opacity:0;transform:translateX(var(--x))", arrive: 4, via: "2.6%{opacity:1;transform:translateX(calc(var(--x)*-.12))}" },
+  flip: { from: "opacity:0;transform:perspective(320px) rotateY(-89deg)", arrive: 4 },
+  fly: { from: "opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--turn)) scale(.3)", arrive: 5.5, via: "4%{opacity:1;transform:translate(0,0) rotate(0deg) scale(1.05)}" },
+  drop: { from: "opacity:0;transform:translateY(-42px)", arrive: 3.2, via: "1.7%{opacity:1;transform:none}2.4%{opacity:1;transform:translateY(-4px)}" },
+  draw: { from: "opacity:0;transform:scaleY(0)", arrive: 3 },
+  roll: { from: "transform:translateY(var(--y))", arrive: 9 },
 };
+// Overlays: absent from the finished card, so they start and end invisible, and
+// stay hidden while they wait for their delay.
+const EXTRAS = {
+  flash: "0%,7%,100%{opacity:0}1.5%,3%{opacity:1}",
+  ring: "0%{opacity:0;transform:scale(.5)}.1%{opacity:.9}7%,100%{opacity:0;transform:scale(2.3)}",
+  rain: "0%{opacity:0;transform:none}.1%{opacity:1}6%{opacity:1;transform:translateY(var(--y))}6.1%,100%{opacity:0;transform:translateY(var(--y))}",
+  comet: "0%{opacity:0;stroke-dashoffset:0}1%,11%{opacity:1}14%,100%{opacity:0;stroke-dashoffset:-100}",
+  caret: "0%{opacity:0;transform:none}.1%{opacity:1}5%{opacity:1;transform:translateX(var(--x))}7%{opacity:0;transform:translateX(var(--x))}9%{opacity:1;transform:translateX(var(--x))}11%,100%{opacity:0;transform:translateX(var(--x))}",
+  signal: "0%,30%{opacity:0;transform:none}32%{opacity:1}44%{opacity:1;transform:translateY(var(--y))}46%,100%{opacity:0;transform:translateY(var(--y))}",
+};
+const names = [...Object.keys(KINDS), ...Object.keys(EXTRAS), "cover"];
 const css =
-  "text{font:600 16px JBM,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;white-space:pre}.flash{opacity:0}" +
-  `@media (prefers-reduced-motion:no-preference){${[...Object.keys(KINDS), "flash"].map((k) => `.${k}`).join()}` +
-  `{transform-box:fill-box;transform-origin:center;animation:${LOOP}s ease-out calc(var(--d) - var(--phase)) infinite both}` +
-  `${[...Object.keys(KINDS), "flash"].map((k) => `.${k}{animation-name:${k}}`).join("")}.draw{transform-origin:top}` +
-  `.glint{animation:glint ${LOOP}s ease-in-out infinite}}` +
+  "text{font:600 16px JBM,ui-monospace,Menlo,Consolas,monospace;font-variant-ligatures:none;white-space:pre}" +
+  `${Object.keys(EXTRAS).map((k) => `.${k}`).join()}{opacity:0}` +
+  `${names.map((k) => `.${k}`).join()}{transform-box:fill-box;transform-origin:center}.draw{transform-origin:top}.cover{transform-origin:right;transform:scaleX(0)}` +
+  `@media (prefers-reduced-motion:no-preference){${names.map((k) => `.${k}`).join()}` +
+  `{animation:${LOOP}s ease-out calc(var(--d) - var(--phase)) infinite both}` +
+  names.map((k) => `.${k}{animation-name:${k}}`).join("") +
+  ".comet,.signal{animation-timing-function:ease-in-out}.rain{animation-timing-function:linear}" +
+  `.glint{animation:glint ${LOOP}s ease-in-out infinite}` +
+  ".flame{transform-box:fill-box;transform-origin:bottom;animation:flame 1.1s ease-in-out infinite alternate}}" +
   Object.entries(KINDS).map(([k, { from, arrive, via = "" }]) =>
-    `@keyframes ${k}{0%,84%,100%{opacity:0;${from}}${via}${arrive}%,81%{opacity:1;transform:none}}`).join("") +
-  "@keyframes flash{0%,7%,100%{opacity:0}1.5%,3%{opacity:1}}" +
-  "@keyframes glint{0%,14%,48%,81%,100%{transform:none}30%,31%,64%,65%{transform:translateX(var(--run))}}";
+    `@keyframes ${k}{0%,84%,100%{${from}}${via}${arrive}%,81%{opacity:1;transform:none}}`).join("") +
+  Object.entries(EXTRAS).map(([k, frames]) => `@keyframes ${k}{${frames}}`).join("") +
+  "@keyframes cover{0%,84%,100%{transform:scaleX(1)}5%,81%{transform:scaleX(0)}}" +
+  "@keyframes glint{0%,18%,48%,81%,100%{transform:none}30%,31%,64%,65%{transform:translateX(var(--run))}}" +
+  "@keyframes flame{0%{transform:scale(1,.9) skewX(-3deg)}50%{transform:scale(.95,1.1)}100%{transform:scale(1,1) skewX(4deg)}}";
 
 // One card. `text` records its glyphs and refuses to draw outside the canvas,
 // so an over-long label fails the build instead of shipping clipped.
@@ -134,8 +185,8 @@ export function canvas(t, w = W) {
     },
     // Cards below the header start inside the hold: browsers may freeze
     // offscreen images on their first frame, which would otherwise be empty.
-    async finish({ h, alt, body, frame, phase = 2.4 }) {
-      frame ??= box(1, 1, w - 2, h - 2, t.bg, 16, ` stroke="${t.border}" stroke-width="1.5"`);
+    async finish({ h, alt, body, frame, phase = 3.6 }) {
+      frame ??= box(1, 1, w - 2, h - 2, t.bg, 16, ` stroke="${t.border}" stroke-width="1.5"`) + comet(1.5, 1.5, w - 3, h - 3, 16, t.accent);
       return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" style="--phase:${phase}s">\n<title>${esc(alt)}</title>\n` +
         `<style>${await fontCss(chars)}${css}</style>\n${frame}\n${body}\n</svg>\n`;
     },

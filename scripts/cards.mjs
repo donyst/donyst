@@ -1,7 +1,7 @@
 // Every card on the profile. Each function returns { h, alt, body, frame? }.
 import { GAP, half, slot } from "./layout.mjs";
 import { ICONS, word } from "./pixel-font.mjs";
-import { anim, box, cells, clip, line, logo, pixels, textWidth, wrap } from "./svg.mjs";
+import { anim, box, cells, clip, comet, line, logo, noise, pixels, rolling, textWidth, typed, wrap } from "./svg.mjs";
 
 const PAD = 28;
 const num = (n) => n.toLocaleString("en-US");
@@ -19,12 +19,14 @@ export function hero(c, { config, avatar }) {
   const { t } = c;
   const h = 292;
   const pitch = 235 / avatar.length;
-  // The portrait assembles along its diagonals, from the top-left corner.
-  const diagonals = Array.from({ length: avatar.length * 2 - 1 }, () => t.tones.map(() => []));
-  avatar.forEach((row, y) => [...row].forEach((v, x) => diagonals[x + y][+v].push([PAD + x * pitch, PAD + y * pitch])));
-  const span = 1.17 / diagonals.length;
-  const portrait = diagonals.map((tones, i) =>
-    anim("rise", i * span, tones.map((pts, l) => (pts.length ? cells(pts, +(pitch - 0.6).toFixed(2), t.tones[l]) : "")).join("")));
+  // The portrait is a mosaic: 36 tiles tumble in from all over and lock together.
+  const per = Math.ceil(avatar.length / 6);
+  const tiles = Array.from({ length: 36 }, () => t.tones.map(() => []));
+  avatar.forEach((row, y) => [...row].forEach((v, x) =>
+    tiles[Math.floor(y / per) * 6 + Math.floor(x / per)][+v].push([PAD + x * pitch, PAD + y * pitch])));
+  const portrait = tiles.map((tones, i) =>
+    anim("fly", noise(i) * 0.95, tones.map((pts, l) => (pts.length ? cells(pts, +(pitch - 0.6).toFixed(2), t.tones[l]) : "")).join(""),
+      { x: (noise(i + 40) - 0.35) * 260, y: (noise(i + 80) - 0.5) * 240, turn: `${Math.round((noise(i + 120) - 0.5) * 360)}deg` }));
 
   // Name on a dot-matrix board. Unlit cells get a fixed pseudo-random speckle
   // so rebuilding the same data gives the same file.
@@ -36,7 +38,7 @@ export function hero(c, { config, avatar }) {
   const start = Math.floor((cols - rows[0].length) / 2);
   const oy = top + (7 * 20.2 - 7 * p) / 2 - 4;
   const size = +(p - (p > 17 ? 3 : 2.3)).toFixed(2), r = +(size * 0.15).toFixed(2);
-  let board = "", letters = "";
+  let board = "", letters = "", rain = "";
   const all = [];
   for (let x = 0; x < cols; x++) {
     const lit = [], quiet = t.cells.slice(0, 3).map(() => []);
@@ -48,21 +50,25 @@ export function hero(c, { config, avatar }) {
       all.push(at);
     }
     board += anim("rise", 0.012 * x, quiet.map((pts, i) => (pts.length ? cells(pts, size, t.cells[i], r) : "")).join(""));
-    if (lit.length) letters += anim("pop", 0.34 + (x / cols) * 1.14, cells(lit, size, t.cells[3], r));
+    // Digital rain: a streak falls down every column and leaves its letter lit.
+    const fall = 0.25 + noise(x + 200) * 1.1;
+    rain += anim("rain", fall, box(left + x * p, oy - 4 * p, size, 4 * p, "url(#streak)"), { y: 11 * p });
+    if (lit.length) letters += anim("pop", fall + 0.42, cells(lit, size, t.cells[3], r));
   }
   // A white glint crosses the board and returns, clipped to the squares.
   const glintW = 174, run = right - left + glintW + 20;
   const stops = [[0, 0], [0.32, 0.24], [0.5, 0.98], [0.68, 0.24], [1, 0]].map(([o, a]) => `<stop offset="${o}" stop-color="#fff" stop-opacity="${a}"/>`).join("");
   board += letters +
-    `<defs><clipPath id="board">${cells(all, size, null, r)}</clipPath><linearGradient id="shine" x2="1" y2=".28">${stops}</linearGradient></defs>` +
-    `<g clip-path="url(#board)">${box(left - glintW - 10, oy - 6, glintW, 7 * p + 12, "url(#shine)", 0, ` class="glint" style="--run:${run.toFixed(1)}px"`)}</g>`;
+    `<defs><clipPath id="board">${cells(all, size, null, r)}</clipPath><linearGradient id="shine" x2="1" y2=".28">${stops}</linearGradient>` +
+    `<linearGradient id="streak" x2="0" y2="1"><stop stop-color="${t.accent}" stop-opacity="0"/><stop offset=".7" stop-color="${t.accent}"/><stop offset="1" stop-color="${t.ink}"/></linearGradient></defs>` +
+    `<g clip-path="url(#board)">${rain}${box(left - glintW - 10, oy - 6, glintW, 7 * p + 12, "url(#shine)", 0, ` class="glint" style="--run:${run.toFixed(1)}px"`)}</g>`;
 
   const site = host(config.website);
   const body = portrait.join("") + board +
     anim("rise", 0.12, c.text(left, 54, ">_", 18, t.accent) + c.text(left + 34, 54, `@${config.login}`, 18, t.muted)) + ramp(c, right, 42) +
-    anim("rise", 0.72, c.text(left, 238, config.role, 19)) +
-    anim("rise", 0.88, pixels(ICONS.pin, left, 253, 2.2, t.accent, 0.4) + c.text(left + 24, 266, `${config.name} · ${config.location}`, 15, t.muted)) +
-    anim("rise", 0.94, c.text(right - 22, 266, site, 15, t.accent, "end") + line("arrow", right - 16, 252, 17, t.accent));
+    typed(c, 1.5, left, 238, config.role, 19) +
+    anim("rise", 2, pixels(ICONS.pin, left, 253, 2.2, t.accent, 0.4) + c.text(left + 24, 266, `${config.name} · ${config.location}`, 15, t.muted)) +
+    anim("slide", 2.1, c.text(right - 22, 266, site, 15, t.accent, "end") + line("arrow", right - 16, 252, 17, t.accent), { x: 30 });
   return { h, body, phase: 0, alt: `${config.name} (@${config.login}) — ${config.role} · ${config.location} · ${site}` };
 }
 const W_RIGHT = (c) => c.w - PAD;
@@ -76,14 +82,17 @@ export function commits(c, { data, config }) {
   // The graph draws itself downwards: a segment, then the commit it leads to.
   const at = (i) => 0.12 + i * 0.23;
   for (let i = 1; i < n; i++) body += anim("draw", at(i) - 0.19, box(PAD + 8.5, y0 + (i - 1) * step, 3, step, t.cells[2]));
+  // While the card holds, a signal travels down the finished graph.
+  if (n > 1) body += anim("signal", 0, box(PAD + 7, y0, 6, 14, t.accent, 3), { y: step * (n - 1) - 14 });
   data.recent.forEach((k, i) => {
     const y = y0 + i * step;
+    body += anim("ring", at(i), `<circle cx="${PAD + 10}" cy="${y}" r="11" fill="none" stroke="${t.accent}" stroke-width="2"/>`);
     body += anim("pop", at(i), i === 0
       ? box(PAD + 1.5, y - 8.5, 17, 17, t.cells[3], 3) + box(PAD + 6.5, y - 3.5, 7, 7, t.bg, 1)
       : box(PAD + 3.5, y - 6.5, 13, 13, t.cells[2], 2));
     body += anim("rise", at(i), c.text(62, y + 5, k.sha, 16, t.accent) + c.text(152, y + 5, clip(k.repo, 460, 16), 16) +
-      c.text(right, y + 5, stamp.format(new Date(k.date)).replace(",", "").replace("Sept", "Sep"), 13, t.muted, "end") +
-      c.text(152, y + 27, clip(k.message, right - 152, 14.5), 14.5, t.muted));
+      c.text(right, y + 5, stamp.format(new Date(k.date)).replace(",", "").replace("Sept", "Sep"), 13, t.muted, "end")) +
+      typed(c, at(i) + 0.25, 152, y + 27, clip(k.message, right - 162, 14.5), 14.5, t.muted);
   });
   return { h: y0 + step * (n - 1) + 52, body, alt: `Recent public commits — ${data.recent.map((k) => `${k.sha} ${k.repo}: ${k.message}`).join(". ")}` };
 }
@@ -95,10 +104,12 @@ export function stack(c, { config }) {
   let body = heading(c, "stack", "Tech stack") + ramp(c, W_RIGHT(c), 31);
   items.forEach((name, i) => {
     const x = PAD + (i % per) * (w + gap), y = 68 + Math.floor(i / per) * (th + gap), cx = x + w / 2;
-    body += anim("flip", 0.08 + i * 0.098, box(x, y, w, th, t.cells[0], 10) +
+    // Dealt like cards from a deck behind the heading.
+    body += anim("fly", 0.1 + i * 0.12, box(x, y, w, th, t.cells[0], 10) +
       // Simple Icons carries no C# mark, so names without one are set as text.
       (logo(name, cx - 21, y + 17, 42, t.ink) ?? c.text(cx, y + 51, name, 36, t.ink, "middle")) +
-      c.text(cx, y + 86, name, 15, t.ink, "middle"));
+      c.text(cx, y + 86, name, 15, t.ink, "middle"),
+      { x: PAD + 10 - cx, y: 36 - (y + th / 2), turn: i % 2 ? "-50deg" : "40deg" });
   });
   const rows = Math.ceil(items.length / per);
   return { h: 68 + rows * th + (rows - 1) * gap + PAD, body, alt: `Tech stack — ${items.join(", ")}` };
@@ -109,7 +120,7 @@ export function stack(c, { config }) {
 export function numbers(c, { data }) {
   const { t } = c;
   const h = 300, w = half(c.w), x2 = w + GAP;
-  const frame = [0, x2].map((x) => box(x + 1, 1, w - 2, h - 2, t.bg, 16, ` stroke="${t.border}" stroke-width="1.5"`)).join("");
+  const frame = [0, x2].map((x) => box(x + 1, 1, w - 2, h - 2, t.bg, 16, ` stroke="${t.border}" stroke-width="1.5"`) + comet(x + 1.5, 1.5, w - 3, h - 3, 16, t.accent, x ? 0.3 : 0)).join("");
 
   // Bricks fall into columns on a log scale (said on the card), because commits
   // and pull requests are three orders of magnitude apart. The exact value sits on top.
@@ -123,7 +134,7 @@ export function numbers(c, { data }) {
       const shade = row === rows - 1 ? 4 : row >= rows * 0.46 ? 3 : 2;
       body += anim("drop", 0.08 + i * 0.12 + row * 0.081 + col * 0.026, cells([[cx - 27 + col * 14, base - row * 14]], 12, t.cells[shade], 2));
     }
-    body += anim("rise", 0.1 + i * 0.12 + rows * 0.081, c.text(cx, base + 4 - rows * 14, num(value), 17, t.ink, "middle")) +
+    body += anim("rise", 0.1 + i * 0.12 + rows * 0.081, rolling(c, 0.2 + i * 0.12 + rows * 0.081, cx, base + 4 - rows * 14, num(value), 17, t.ink, "middle")) +
       c.text(cx, 274, label, 13, t.muted, "middle");
   });
 
@@ -137,8 +148,12 @@ export function numbers(c, { data }) {
   langs.forEach((l, i) => {
     const pts = Array.from({ length: l.cells }, (_, k) => [gx + ((at + k) % 10) * p, gy + Math.floor((at + k) / 10) * p]);
     at += l.cells;
-    // Cells fill in reading order, straight through from language to language.
-    body += pts.map((pt, k) => anim("pop", 0.05 + (at - l.cells + k) * 0.015, cells([pt], 17.6, fills[i], 2.6))).join("");
+    // The grid winds outwards from its centre in a spiral.
+    body += pts.map((pt) => {
+      const dx = (pt[0] - gx) / p - 4.5, dy = (pt[1] - gy) / p - 4.5;
+      const turn = (Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI);
+      return anim("pop", 0.1 + (Math.hypot(dx, dy) + turn) * 0.22, cells([pt], 17.6, fills[i], 2.6));
+    }).join("");
     const y = gy + 13 + i * 36;
     body += anim("rise", 0.2 + i * 0.16, box(gx + 224, y - 11, 13, 13, fills[i], 3) + c.text(gx + 246, y, l.name, 14) + c.text(c.w - 24, y, `${l.percent}%`, 14, t.ink, "end"));
   });
@@ -180,9 +195,11 @@ export function streak(c, { data }) {
   const q = (f) => busy[Math.floor((busy.length - 1) * f)];
   const level = (n) => (n === 0 ? 0 : n <= q(0.25) ? 1 : n <= q(0.5) ? 2 : n <= q(0.8) ? 3 : 4);
   const gx = 66, gy = 92, p = (640 - gx) / data.weeks.length;
-  let body = heading(c, "heat", "Contribution streak") + c.text(right, 44, "Past year", 14, t.muted, "end");
+  let body = anim("rise", 0, `<g class="flame">${pixels(ICONS.heat, PAD, 26, 3, t.accent, 0.5)}</g>` + c.text(PAD + 34, 44, "Contribution streak", 21)) + c.text(right, 44, "Past year", 14, t.muted, "end");
 
   const { longest, current } = runs(days);
+  // Days ripple outwards from the start of the longest run.
+  const source = Math.max(0, data.weeks.findIndex((w) => w.some((d) => d.date === longest[0])));
   let shown = -4, prevMonth = null;
   data.weeks.forEach((week, i) => {
     const month = week[0].date.slice(0, 7);
@@ -196,10 +213,10 @@ export function streak(c, { data }) {
     for (const d of week) {
       const row = new Date(`${d.date}T00:00:00Z`).getUTCDay();
       const x = gx + i * p, y = gy + row * p, size = +(p - 1.8).toFixed(2);
-      body += anim("pop", 0.01 * i + 0.022 * row, cells([[x, y]], size, t.cells[level(d.n)], 1.7));
+      body += anim("pop", 0.1 + 0.03 * Math.hypot(i - source, row - 3), cells([[x, y]], size, t.cells[level(d.n)], 1.7));
       // Once the grid is up, the longest run lights up day by day.
       const k = longest.indexOf(d.date);
-      if (k >= 0) body += anim("flash", 0.92 + (1.45 * k) / longest.length, box(x, y, size, size, t.cells[4], 1.7, ` stroke="${t.ink}"`));
+      if (k >= 0) body += anim("flash", 1.5 + (1.2 * k) / longest.length, box(x, y, size, size, t.cells[4], 1.7, ` stroke="${t.ink}"`));
     }
   });
   ["Mon", "Wed", "Fri"].forEach((d, i) => { body += c.text(PAD, gy + (1 + i * 2) * p + 8.5, d, 11, t.muted); });
@@ -217,7 +234,7 @@ export function streak(c, { data }) {
   body += box(662, 66, 1.5, 168, t.border);
   facts.forEach(([label, value, note], i) => {
     const y = 84 + i * 60;
-    body += anim("rise", 0.4 + 0.36 * i, c.text(684, y, label, 14) + c.text(right, y + 1, value, 19, t.accent, "end") + c.text(684, y + 20, note, 12, t.muted));
+    body += anim("rise", 0.4 + 0.36 * i, c.text(684, y, label, 14) + rolling(c, 0.5 + 0.36 * i, right, y + 1, value, 19, t.accent, "end") + c.text(684, y + 20, note, 12, t.muted));
   });
   return { h, body, alt: facts.map(([l, v, n]) => `${l} ${v} (${n})`).join(". ") };
 }
@@ -225,7 +242,7 @@ export function streak(c, { data }) {
 export function projects(c, { config }) {
   const { t } = c;
   const body = anim("rise", 0, box(PAD - 2, 17, 152, 25, t.cells[0], 6) + c.text(PAD + 10, 34.5, "05 // FEATURED", 14.5, t.accent)) +
-    anim("rise", 0.13, c.text(PAD - 2, 80, "Current Projects", 29.5)) + ramp(c, W_RIGHT(c), 53);
+    typed(c, 0.25, PAD - 2, 80, "Current Projects", 29.5) + ramp(c, W_RIGHT(c), 53);
   return { h: 101, body, alt: `Current projects — ${config.projects.map((p) => p.name).join(", ")}` };
 }
 
@@ -246,10 +263,14 @@ export function project(c, { data }, p, side) {
   else facts.push(["REPO", "Private"], ["STATUS", p.status]);
 
   const size = Math.min(18, Math.floor((right - badgeW - 10 - tx) / ([...p.name].length * 0.6) * 2) / 2);
-  const body = anim("pop", 0.05, box(x + 24, 26, 50, 50, t.cells[0], 10) + pixels(ICONS[p.icon], x + 31, 33, 4, t.accent, 0.7)) +
-    anim("rise", 0.1, c.text(tx, 43, p.name, size) + box(right - badgeW, 26, badgeW, 23, t.cells[0], 5, ` stroke="${t.cells[1]}"`) + c.text(right - badgeW / 2, 41.5, p.badge, 11, t.accent, "middle")) +
-    wrap(p.description, right - tx, 13, 3).map((l, i) => anim("rise", 0.2 + i * 0.08, c.text(tx, 68 + i * 19, l, 13, t.muted))).join("") +
-    facts.map(([k, v], i) => anim("rise", 0.52 + i * 0.105, c.text(tx, 144 + i * 23, k, 12, t.accent) + c.text(tx + 64, 144 + i * 23, v, 12))).join("");
+  // Text slides in from the outer edge; the icon gathers from loose pixels.
+  const from = { x: side ? 24 : -24 };
+  const icon = ICONS[p.icon].flatMap((r, j) => [...r].map((v, k) => (v === "1" ? [x + 31 + k * 4, 33 + j * 4] : null))).filter(Boolean)
+    .map((pt, k) => anim("fly", 0.15 + noise(k + 300) * 0.7, cells([pt], 3.3, t.accent), { x: (noise(k + 400) - 0.5) * 90, y: (noise(k + 500) - 0.5) * 90, turn: "90deg" })).join("");
+  const body = anim("pop", 0.05, box(x + 24, 26, 50, 50, t.cells[0], 10)) + icon +
+    anim("slide", 0.1, c.text(tx, 43, p.name, size) + box(right - badgeW, 26, badgeW, 23, t.cells[0], 5, ` stroke="${t.cells[1]}"`) + c.text(right - badgeW / 2, 41.5, p.badge, 11, t.accent, "middle"), from) +
+    wrap(p.description, right - tx, 13, 3).map((l, i) => anim("slide", 0.22 + i * 0.1, c.text(tx, 68 + i * 19, l, 13, t.muted), from)).join("") +
+    facts.map(([k, v], i) => anim("slide", 0.56 + i * 0.12, c.text(tx, 144 + i * 23, k, 12, t.accent) + c.text(tx + 64, 144 + i * 23, v, 12), from)).join("");
   const frame = `<path d="M${x + 1} ${BODY_H}V17a16 16 0 0116-16H${x + w - 17}a16 16 0 0116 16V${BODY_H}" fill="${t.bg}" stroke="${t.border}" stroke-width="1.5"/>`;
   return { h: BODY_H, frame, body, alt: `${p.name} (${p.badge}) — ${p.description} ${facts.map(([k, v]) => `${k[0]}${k.slice(1).toLowerCase()}: ${v}`).join(". ")}` };
 }
@@ -264,7 +285,7 @@ export function action(c, _, p, side, i) {
   const color = a.url ? t.ink : t.muted, size = 14, tw = textWidth(a.label, size) + 25;
   const ix = bx + (bw - tw) / 2, iy = by + 11;
   const mark = !a.url ? line("lock", ix, iy, 16, color) : a.label === "GitHub" ? logo("github", ix, iy, 16, color) : line("open", ix, iy, 16, color);
-  const body = anim("rise", 0.82 + i * 0.11, box(bx, by, bw, bh, a.url ? t.cells[0] : "none", 8, ` stroke="${a.url ? t.cells[2] : t.border}" stroke-width="1.2"`) + mark + c.text(ix + 25, by + 24, a.label, size, color));
+  const body = anim("rise", 1 + i * 0.16, box(bx, by, bw, bh, a.url ? t.cells[0] : "none", 8, ` stroke="${a.url ? t.cells[2] : t.border}" stroke-width="1.2"`) + mark + c.text(ix + 25, by + 24, a.label, size, color));
   return { h, frame, body, alt: `${p.name} — ${a.label}` };
 }
 
@@ -274,16 +295,16 @@ export function link(c, { config }, l, i) {
   const { x, w } = slot(c.w * n, n, i);
   const size = 18, tw = textWidth(l.name, size) + 38, ix = x + (w - tw) / 2;
   const mark = logo(l.icon, ix, 20, 24, t.accent) ?? line(l.icon === "globe" ? "globe" : "open", ix, 20, 24, t.accent);
-  return { h, frame: box(x + 1, 1, w - 2, h - 2, t.bg, 14, ` stroke="${t.border}" stroke-width="1.5"`), body: anim("flip", 0.08, mark) + anim("rise", 0.21, c.text(ix + 38, 38, l.name, size)), alt: l.name };
+  return { h, frame: box(x + 1, 1, w - 2, h - 2, t.bg, 14, ` stroke="${t.border}" stroke-width="1.5"`) + comet(x + 1.5, 1.5, w - 3, h - 3, 14, t.accent, i * 0.3), body: anim("flip", 0.08, mark) + anim("rise", 0.21, c.text(ix + 38, 38, l.name, size)), alt: l.name };
 }
 
 export function footer(c) {
   const { t } = c;
   const n = 26;
-  const bar = Array.from({ length: n }, (_, i) => anim("pop", 0.28 + i * 0.048, box(294 + i * 13, 28, 10.5, 10.5, t.cells[i < 10 ? 2 : i < 21 ? 3 : 4], 2))).join("");
+  const bar = Array.from({ length: n }, (_, i) => anim("drop", 0.8 + i * 0.05, box(294 + i * 13, 28, 10.5, 10.5, t.cells[i < 10 ? 2 : i < 21 ? 3 : 4], 2))).join("");
   return {
     h: 68, alt: "git push origin main — Everything up-to-date",
-    body: anim("rise", 0.08, c.text(PAD, 40, "$", 16, t.accent) + c.text(PAD + 22, 40, "git push origin main", 16)) + bar +
-      anim("rise", 1.58, c.text(W_RIGHT(c), 40, "Everything up-to-date", 16, t.ink, "end")),
+    body: anim("rise", 0, c.text(PAD, 40, "$", 16, t.accent)) + typed(c, 0.15, PAD + 22, 40, "git push origin main", 16) + bar +
+      anim("slide", 2.2, c.text(W_RIGHT(c), 40, "Everything up-to-date", 16, t.ink, "end"), { x: 30 }),
   };
 }
