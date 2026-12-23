@@ -10,7 +10,7 @@ Edit `profile.config.json` and push to `main`. The workflow renders the cards.
 
 | Key | What it does |
 |---|---|
-| `palette` | `amber` or `rose`; both live in `scripts/theme.mjs` |
+| `palette` | `blue`, `amber` or `rose`; they live in `scripts/theme.mjs` |
 | `title` | the dot-matrix name (A-Z, 0-9) |
 | `role`, `name`, `location`, `website` | the header text |
 | `stack` | tech tiles, five per row; names follow [Simple Icons](https://simpleicons.org) |

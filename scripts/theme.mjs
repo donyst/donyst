@@ -16,6 +16,18 @@ export const PALETTES = {
       tones: ["#221C12", "#5B3509", "#935405", "#CC8209", "#F0B93C", "#FADF9E", "#FBF3DF"],
     },
   },
+  blue: {
+    dark: {
+      bg: "#0E141D", border: "#263547", ink: "#F0F4F9", muted: "#9FB0C3", accent: "#58A6FF", shine: "#E3F0FF",
+      cells: ["#192330", "#173A63", "#1F5FA8", "#3B8EF0", "#9CCBFF"],
+      tones: ["#151D29", "#17304E", "#1C4A7E", "#2A70C2", "#4C9BF5", "#9CCBFF", "#EAF4FF"],
+    },
+    light: {
+      bg: "#FAFCFF", border: "#D5E1EE", ink: "#111C2B", muted: "#51647A", accent: "#0B5CAD", shine: "#0A2F5C",
+      cells: ["#EAF0F7", "#BFDBFA", "#74B0F2", "#2478D6", "#0A4486"],
+      tones: ["#111C2B", "#0A376B", "#0F56A3", "#2478D6", "#74B0F2", "#BFDBFA", "#ECF4FD"],
+    },
+  },
   rose: {
     dark: {
       bg: "#16121A", border: "#3D2735", ink: "#F8F5F7", muted: "#BFA8B4", accent: "#FF7DA3", shine: "#FFE0EA",

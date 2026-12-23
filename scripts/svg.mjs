@@ -2,7 +2,8 @@
 //
 // The canvas is 900 units wide, close to the width GitHub shows a README at.
 // A README image cannot load anything external, so each card embeds the exact
-// JetBrains Mono glyphs it uses.
+// JetBrains Mono glyphs it uses. `swap` matters: without it a browser that paints
+// before the font is decoded can leave the text blank.
 //
 // Motion only ever recolours or dims marks that are already visible: a frozen
 // frame, or reduced motion, still shows the complete card.
@@ -84,7 +85,7 @@ async function fontCss(chars) {
         targetFormat: "woff2", variationAxes: { wght: 600 },
       });
       const range = list.map((ch) => `U+${ch.codePointAt(0).toString(16)}`).join(",");
-      fontCache.set(key, `@font-face{font-family:JBM;src:url(data:font/woff2;base64,${font.toString("base64")}) format("woff2");unicode-range:${range}}`);
+      fontCache.set(key, `@font-face{font-family:JBM;font-display:swap;src:url(data:font/woff2;base64,${font.toString("base64")}) format("woff2");unicode-range:${range}}`);
     }
     css += fontCache.get(key);
   }
