@@ -8,7 +8,7 @@
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/cards/numbers-dark.svg"><img align="top" width="100%" src="assets/cards/numbers-light.svg" alt="Commits 2,662 (all time), Repos 92 (15 public), Stars 28 (public repos), Followers 33 (on GitHub). Languages by code size — JavaScript 35%, TypeScript 29%, C# 13%, Go 13%, Assembly 3%, Other 7%"></picture></p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/cards/streak-dark.svg"><img align="top" width="100%" src="assets/cards/streak-light.svg" alt="Contributions 169 (Nov 2025 – Nov 2026). Current streak 1d (28 Nov 2026). Longest streak 4d (15 Jul – 18 Jul 2026)"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/cards/streak-dark.svg"><img align="top" width="100%" src="assets/cards/streak-light.svg" alt="Contributions 180 (Dec 2025 – Dec 2026). Current streak 0d (No active streak). Longest streak 6d (13 Oct – 18 Oct 2026)"></picture></p>
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/cards/projects-dark.svg"><img align="top" width="100%" src="assets/cards/projects-light.svg" alt="Current projects — kiro-cli-pool-proxy, netvein, reverse-vault, Mirai-Bot-V3, vtvgo-live, Git client"></picture></p>
 
