@@ -15,16 +15,16 @@
   "totals": {
     "commits": 144,
     "authored": 2662,
-    "contributions": 181,
+    "contributions": 189,
     "prs": 2,
     "issues": 0,
     "stars": 28,
-    "publicRepos": 15,
+    "publicRepos": 16,
     "allRepos": 92
   },
   "streaks": {
     "longest": 6,
-    "current": 0
+    "current": 1
   },
   "languages": [
     {
@@ -1641,6 +1641,10 @@
       {
         "date": "2026-12-29",
         "n": 0
+      },
+      {
+        "date": "2026-12-30",
+        "n": 8
       }
     ]
   ],
@@ -1709,13 +1713,22 @@
       "pushedAt": "2025-12-31"
     },
     {
+      "name": "go-fullstack",
+      "description": "Bộ luật + cẩm nang + template + AI skills cho Go fullstack. Mọi quy tắc đều có bằng chứng hoặc bị máy kiểm tra. Go 1.27 · sqlc+pgx · namingcheck · CI xanh",
+      "stars": 0,
+      "forks": 0,
+      "lang": "Go",
+      "color": "#00ADD8",
+      "pushedAt": "2026-12-30"
+    },
+    {
       "name": "donyst",
       "description": "My GitHub profile, generated: cards are rendered locally from the GitHub API",
       "stars": 0,
       "forks": 0,
       "lang": "JavaScript",
       "color": "#f1e05a",
-      "pushedAt": "2026-12-29"
+      "pushedAt": "2026-12-30"
     },
     {
       "name": "netvein",
@@ -1781,8 +1794,26 @@
       "pushedAt": "2024-11-08"
     }
   ],
-  "checkedAt": "2026-12-29T14:59:18.586Z",
+  "checkedAt": "2026-12-30T14:18:04.503Z",
   "recent": [
+    {
+      "sha": "8bd5056",
+      "repo": "go-fullstack",
+      "date": "2026-12-30T18:14:07.000+07:00",
+      "message": "Khoá hành vi validator email bằng test; ghi lại phép A/B và số đo mới"
+    },
+    {
+      "sha": "0c8cbd6",
+      "repo": "go-fullstack",
+      "date": "2026-12-30T17:55:12.000+07:00",
+      "message": "Fix 2 CVE transitif do pgx keo vao + cap nhat sau kiem chung"
+    },
+    {
+      "sha": "a2d9730",
+      "repo": "go-fullstack",
+      "date": "2026-12-30T17:12:36.000+07:00",
+      "message": "Them sqlc + pgx that vao template, viet lai README, dinh chinh sau kiem chung"
+    },
     {
       "sha": "13c4227",
       "repo": "reverse-vault",
@@ -1800,24 +1831,6 @@
       "repo": "reverse-vault",
       "date": "2026-10-18T02:51:36.000+07:00",
       "message": "fix(j2download): enable pure HTTP zero-browser execution for Go and Node with UA binding"
-    },
-    {
-      "sha": "78aec6f",
-      "repo": "netvein",
-      "date": "2026-10-06T17:55:38.000+07:00",
-      "message": "feat(skill): add netvein skill for autonomous agent workflows"
-    },
-    {
-      "sha": "5c2ee57",
-      "repo": "netvein",
-      "date": "2026-10-06T17:49:36.000+07:00",
-      "message": "design: complete redesign of landing page with Command Code aesthetic"
-    },
-    {
-      "sha": "11eeba1",
-      "repo": "netvein",
-      "date": "2026-10-06T17:34:02.000+07:00",
-      "message": "docs(license): update MIT license copyright to dongp06"
     }
   ]
 }
