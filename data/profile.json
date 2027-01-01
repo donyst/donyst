@@ -15,16 +15,16 @@
   "totals": {
     "commits": 144,
     "authored": 2662,
-    "contributions": 189,
+    "contributions": 198,
     "prs": 2,
     "issues": 0,
     "stars": 28,
-    "publicRepos": 16,
+    "publicRepos": 18,
     "allRepos": 92
   },
   "streaks": {
     "longest": 6,
-    "current": 1
+    "current": 3
   },
   "languages": [
     {
@@ -1648,7 +1648,11 @@
       },
       {
         "date": "2026-12-31",
-        "n": 0
+        "n": 1
+      },
+      {
+        "date": "2027-01-01",
+        "n": 8
       }
     ]
   ],
@@ -1717,6 +1721,24 @@
       "pushedAt": "2025-12-31"
     },
     {
+      "name": "mapanim-mod",
+      "description": "MapAnim 1.3.8 Android mod — Mod by Donyst (standalone APK in Releases)",
+      "stars": 0,
+      "forks": 0,
+      "lang": null,
+      "color": null,
+      "pushedAt": "2027-01-01"
+    },
+    {
+      "name": "gojx",
+      "description": "Full-stack Go + TSX web framework with single-binary deployment",
+      "stars": 0,
+      "forks": 0,
+      "lang": "Go",
+      "color": "#00ADD8",
+      "pushedAt": "2026-12-31"
+    },
+    {
       "name": "go-fullstack",
       "description": "Bộ luật + cẩm nang + template + AI skills cho Go fullstack. Mọi quy tắc đều có bằng chứng hoặc bị máy kiểm tra. Go 1.27 · sqlc+pgx · namingcheck · CI xanh",
       "stars": 0,
@@ -1732,7 +1754,7 @@
       "forks": 0,
       "lang": "JavaScript",
       "color": "#f1e05a",
-      "pushedAt": "2026-12-31"
+      "pushedAt": "2027-01-01"
     },
     {
       "name": "netvein",
@@ -1798,8 +1820,32 @@
       "pushedAt": "2024-11-08"
     }
   ],
-  "checkedAt": "2026-12-31T14:30:17.179Z",
+  "checkedAt": "2027-01-01T14:56:36.558Z",
   "recent": [
+    {
+      "sha": "e02d4cc",
+      "repo": "mapanim-mod",
+      "date": "2027-01-01T18:42:18.000+07:00",
+      "message": "Update Vietnam address data to post-2025 wards (3,321) and auto-refresh old cities.csv"
+    },
+    {
+      "sha": "32eb7d4",
+      "repo": "mapanim-mod",
+      "date": "2027-01-01T17:56:49.000+07:00",
+      "message": "Add export settings (resolution/FPS/bitrate) and fix speed+duration export"
+    },
+    {
+      "sha": "e89956f",
+      "repo": "mapanim-mod",
+      "date": "2027-01-01T16:54:44.000+07:00",
+      "message": "Add floating Mod Menu (Pro/watermark/force 4K, clear cache, app info)"
+    },
+    {
+      "sha": "a4c2b79",
+      "repo": "gojx",
+      "date": "2027-01-01T00:48:05.000+07:00",
+      "message": "Initial commit: standalone GoJX framework"
+    },
     {
       "sha": "8bd5056",
       "repo": "go-fullstack",
@@ -1811,30 +1857,6 @@
       "repo": "go-fullstack",
       "date": "2026-12-30T17:55:12.000+07:00",
       "message": "Fix 2 CVE transitif do pgx keo vao + cap nhat sau kiem chung"
-    },
-    {
-      "sha": "a2d9730",
-      "repo": "go-fullstack",
-      "date": "2026-12-30T17:12:36.000+07:00",
-      "message": "Them sqlc + pgx that vao template, viet lai README, dinh chinh sau kiem chung"
-    },
-    {
-      "sha": "13c4227",
-      "repo": "reverse-vault",
-      "date": "2026-10-18T03:01:09.000+07:00",
-      "message": "feat(j2download): zero-browser pure HTTP mode with auto-generated session cookies"
-    },
-    {
-      "sha": "f02cb45",
-      "repo": "reverse-vault",
-      "date": "2026-10-18T02:55:22.000+07:00",
-      "message": "fix(j2download): complete auto cookie merge and bootstrap rotation in Go client"
-    },
-    {
-      "sha": "26a0829",
-      "repo": "reverse-vault",
-      "date": "2026-10-18T02:51:36.000+07:00",
-      "message": "fix(j2download): enable pure HTTP zero-browser execution for Go and Node with UA binding"
     }
   ]
 }
